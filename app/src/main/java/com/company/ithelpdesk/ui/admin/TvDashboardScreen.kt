@@ -5,6 +5,11 @@ package com.company.ithelpdesk.ui.admin
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +55,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val TvBackground = Color(0xFF071426)
-private val TvPanel = Color(0xFF10233F)
+private val TvPanel = Color(0xFF14294D)
+private val TvBackgroundBrush = Brush.verticalGradient(
+    listOf(Color(0xFF071426), Color(0xFF0B2450), Color(0xFF123B63), Color(0xFF0A1B38)),
+)
 private val TvGold = Color(0xFFD9A441)
 private val TvText = Color(0xFFF4F7FB)
 private val TvMuted = Color(0xFF9FB2CC)
@@ -74,7 +83,7 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
         }
     }
 
-    Box(Modifier.fillMaxSize().background(TvBackground).padding(28.dp)) {
+    Box(Modifier.fillMaxSize().background(TvBackgroundBrush).padding(28.dp)) {
         if (ui.loading) {
             LoadingBox()
         } else {
@@ -82,18 +91,22 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("BGL-IT Help", color = TvText, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("IT Room Live Dashboard · $clock", color = TvGold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            LiveDot()
+                            Spacer(Modifier.width(8.dp))
+                            Text("LIVE · IT Room Dashboard · $clock", color = TvGold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                     OutlinedButton(onClick = onBack) { Text("Exit TV mode", color = TvText) }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    TvKpi("Open tickets", ui.open, TvText, Modifier.weight(1f))
-                    TvKpi("Critical", ui.critical, Color(0xFFFF6B6B), Modifier.weight(1f))
-                    TvKpi("SLA breached", ui.breached, Color(0xFFFF6B6B), Modifier.weight(1f))
-                    TvKpi("At risk", ui.atRisk, TvGold, Modifier.weight(1f))
-                    TvKpi("In progress", ui.inProgress, Color(0xFF6EE7A8), Modifier.weight(1f))
-                    TvKpi("Resolved today", ui.resolvedToday, Color(0xFF6EE7A8), Modifier.weight(1f))
+                    TvKpi("Open tickets", ui.open, listOf(Color(0xFF2563EB), Color(0xFF06B6D4)), Modifier.weight(1f))
+                    TvKpi("Critical", ui.critical, listOf(Color(0xFFEF4444), Color(0xFFF97316)), Modifier.weight(1f))
+                    TvKpi("SLA breached", ui.breached, listOf(Color(0xFFDC2626), Color(0xFF9333EA)), Modifier.weight(1f))
+                    TvKpi("At risk", ui.atRisk, listOf(Color(0xFFF59E0B), Color(0xFFFACC15)), Modifier.weight(1f))
+                    TvKpi("In progress", ui.inProgress, listOf(Color(0xFF059669), Color(0xFF22C55E)), Modifier.weight(1f))
+                    TvKpi("Resolved today", ui.resolvedToday, listOf(Color(0xFF0EA5E9), Color(0xFF6366F1)), Modifier.weight(1f))
                 }
 
                 Text("Needs attention", color = TvText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -110,13 +123,26 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
 }
 
 @Composable
-private fun TvKpi(label: String, value: Int, color: Color, modifier: Modifier = Modifier) {
+private fun LiveDot() {
+    val transition = rememberInfiniteTransition(label = "live")
+    val alpha by transition.animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "liveAlpha")
+    Box(
+        Modifier
+            .width(14.dp)
+            .height(14.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(Color(0xFF22C55E).copy(alpha = alpha)),
+    )
+}
+
+@Composable
+private fun TvKpi(label: String, value: Int, colors: List<Color>, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(TvPanel).padding(18.dp),
+        modifier.clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(colors)).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value.toString(), color = color, fontSize = 42.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = TvMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(value.toString(), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = Color.White.copy(alpha = 0.88f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -133,6 +159,14 @@ private fun TvTicketRow(ticket: Ticket) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(TvPanel).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            Modifier
+                .width(8.dp)
+                .height(56.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(slaColor),
+        )
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text("${ticket.displayNumber} · ${ticket.title}", color = TvText, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(
