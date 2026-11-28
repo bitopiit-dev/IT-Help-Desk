@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,7 +85,9 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
         }
     }
 
-    Box(Modifier.fillMaxSize().background(TvBackgroundBrush).padding(28.dp)) {
+    Box(Modifier.fillMaxSize().background(TvBackgroundBrush)) {
+        AnimatedTvBackground()
+        Box(Modifier.fillMaxSize().padding(28.dp)) {
         if (ui.loading) {
             LoadingBox()
         } else {
@@ -119,6 +123,39 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun AnimatedTvBackground() {
+    val transition = rememberInfiniteTransition(label = "tvBackground")
+    val drift by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(9000), RepeatMode.Reverse), label = "drift")
+    val driftSlow by transition.animateFloat(1f, 0f, infiniteRepeatable(tween(14000), RepeatMode.Reverse), label = "driftSlow")
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .offset(x = (-80 + drift * 120).dp, y = (-60 + driftSlow * 80).dp)
+                .size(420.dp)
+                .clip(RoundedCornerShape(210.dp))
+                .background(Color(0xFF06B6D4).copy(alpha = 0.20f)),
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = (60 - driftSlow * 120).dp, y = (-80 + drift * 90).dp)
+                .size(460.dp)
+                .clip(RoundedCornerShape(230.dp))
+                .background(Color(0xFFD9A441).copy(alpha = 0.16f)),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-40 + driftSlow * 90).dp, y = (70 - drift * 70).dp)
+                .size(380.dp)
+                .clip(RoundedCornerShape(190.dp))
+                .background(Color(0xFF7C3AED).copy(alpha = 0.18f)),
+        )
     }
 }
 
