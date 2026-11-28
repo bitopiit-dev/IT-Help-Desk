@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.3
+
+- Builds and releases now run in GitHub Actions; the signed APK is published on GitHub Releases.
+- Release signing passwords moved out of the code.
+- Removed the old duplicate BGLITDesk copy and committed build files.
+
 ## 2.1.1
 
 ### Ticket numbers: BGL-YYMMDD-XXXX
