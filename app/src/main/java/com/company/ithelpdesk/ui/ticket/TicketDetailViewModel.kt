@@ -82,6 +82,11 @@ class TicketDetailViewModel @Inject constructor(
 
     fun changeStatus(to: TicketStatus, note: String = "", resolution: Resolution? = null) {
         val t = current() ?: return
+        // The dialog may have been opened before someone else changed the ticket: re-check against the latest copy.
+        if (to !in allowedTransitions(t, System.currentTimeMillis())) {
+            _message.value = "This ticket was just updated, so that change is no longer possible."
+            return
+        }
         perform(successText = "Status changed to ${to.label}") { repo.changeStatus(t, to, me, note, resolution) }
     }
 
@@ -112,8 +117,10 @@ class TicketDetailViewModel @Inject constructor(
     }
 
     private fun perform(successText: String?, block: suspend () -> WriteResult) {
+        // A fast double tap must not post the same message or status change twice.
+        if (_busy.value) return
+        _busy.value = true
         viewModelScope.launch {
-            _busy.value = true
             try {
                 val result = block()
                 _message.value = when (result) {
