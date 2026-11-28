@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Super Admins now appear in the "Assign…" list and in the dashboard workload.
+- A quick double tap no longer sends the same message or status change twice.
+- A status change from a dialog opened before another admin updated the ticket is now refused with a message.
+
+### Security (Firestore rules, deploy with `firebase deploy --only firestore:rules`)
+- Only a Super Admin can grant the Super Admin role or change User Priority.
+- Users can no longer edit their own User Priority or admin-added profile fields.
+- Requesters can no longer change SLA timing fields, rate an unfixed ticket, or reopen after 7 days.
+- Users can only send notifications to the admins or to the assignee of their own ticket.
+
 ## 2.1.3
 
 - Builds and releases now run in GitHub Actions; the signed APK is published on GitHub Releases.
