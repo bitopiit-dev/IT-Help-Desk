@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +59,8 @@ fun NotificationsScreen(
     onOpenSignups: (() -> Unit)? = null,
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val pendingUsers by viewModel.pendingUsers.collectAsStateWithLifecycle()
+    var confirmDeny by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<AppNotification?>(null) }
     val now = rememberNow()
     val context = androidx.compose.ui.platform.LocalContext.current
     // Re-checked every time the screen is shown (e.g. after coming back from phone settings).
@@ -68,6 +72,19 @@ fun NotificationsScreen(
         }
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer) }
+    }
+    confirmDeny?.let { n ->
+        AlertDialog(
+            onDismissRequest = { confirmDeny = null },
+            title = { Text("Deny this sign-up?") },
+            text = { Text("They won't be able to use BGL-IT Help. You can approve them later from People › Blocked.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.declineSignup(n); confirmDeny = null }) {
+                    Text("Deny", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeny = null }) { Text("Cancel") } },
+        )
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +114,8 @@ fun NotificationsScreen(
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(ui.items, key = { it.id }) { n ->
                     val unread = !n.isReadBy(viewModel.me.uid)
-                    Row(
+                    val pendingSignup = if (n.kind == AppNotification.KIND_SIGNUP) pendingUsers[n.createdBy] else null
+                    Column(
                         Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.large)
@@ -113,20 +131,35 @@ fun NotificationsScreen(
                                 }
                             }
                             .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(kindEmoji(n.kind), fontSize = 20.sp) }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(n.title, style = MaterialTheme.typography.titleSmall)
-                            Text(n.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatRelative(n.createdAt, now), style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(kindEmoji(n.kind), fontSize = 20.sp) }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(n.title, style = MaterialTheme.typography.titleSmall)
+                                Text(n.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(formatRelative(n.createdAt, now), style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (unread) Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
                         }
-                        if (unread) Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
+                        if (pendingSignup != null) {
+                            Spacer(Modifier.size(10.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(onClick = { confirmDeny = n }) {
+                                    Text("Deny", color = MaterialTheme.colorScheme.error)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Button(onClick = { viewModel.approveSignup(n) }) { Text("Accept") }
+                            }
+                        }
                     }
                 }
             }

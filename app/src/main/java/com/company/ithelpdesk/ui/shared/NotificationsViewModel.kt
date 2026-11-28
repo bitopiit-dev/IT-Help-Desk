@@ -7,7 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.data.SessionManager
 import com.company.ithelpdesk.domain.model.AppNotification
+import com.company.ithelpdesk.domain.model.UserProfile
 import com.company.ithelpdesk.domain.repository.NotificationRepository
+import com.company.ithelpdesk.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +29,32 @@ data class NotificationsUi(
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
     private val repo: NotificationRepository,
+    private val users: UserRepository,
     session: SessionManager,
 ) : ViewModel() {
     val me = session.requireProfile()
+
+    /** Sign-ups still waiting for a decision, keyed by uid (admins only; empty for users). */
+    val pendingUsers: StateFlow<Map<String, UserProfile>> = users.observeAllUsers()
+        .map { list -> list.filter { it.isPending }.associateBy { it.uid } }
+        .catch { emit(emptyMap()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun approveSignup(n: AppNotification) {
+        val profile = pendingUsers.value[n.createdBy] ?: return
+        viewModelScope.launch {
+            runCatching { users.approve(profile, me) }
+            markRead(n)
+        }
+    }
+
+    fun declineSignup(n: AppNotification) {
+        val profile = pendingUsers.value[n.createdBy] ?: return
+        viewModelScope.launch {
+            runCatching { users.decline(profile, me) }
+            markRead(n)
+        }
+    }
 
     val ui: StateFlow<NotificationsUi> = repo.observeFor(me)
         .map { list -> NotificationsUi(loading = false, items = list, unread = list.count { !it.isReadBy(me.uid) }) }
