@@ -15,7 +15,10 @@ const users = {
   pending: { name: "New", email: "new@outlook.com", role: "USER", isApproved: false, isActive: true },
   admin: { name: "Nadia", email: "nadia@bitopibd.com", role: "ADMIN", isApproved: true, isActive: true },
   admin2: { name: "Karim", email: "karim@bitopibd.com", role: "ADMIN", isApproved: true, isActive: true },
+  boss: { name: "Boss", email: "boss@bitopibd.com", role: "SUPER_ADMIN", isApproved: true, isActive: true },
 };
+
+const DAY = 24 * 60 * 60 * 1000;
 
 const ticket = (overrides = {}) => ({
   ticketNumber: "", title: "Printer jam", description: "Tray 2", category: "Printer", priority: "MEDIUM",
@@ -44,6 +47,15 @@ beforeEach(async () => {
     const db = ctx.firestore();
     for (const [uid, u] of Object.entries(users)) await setDoc(doc(db, "users", uid), u);
     await setDoc(doc(db, "tickets", "t1"), { ...ticket(), createdAt: new Date() });
+    // Fixed 2 days ago (can be reopened) and fixed 10 days ago (too late to reopen).
+    await setDoc(doc(db, "tickets", "fixed"), {
+      ...ticket({ status: "RESOLVED", assigneeId: "admin", assigneeName: "Nadia" }),
+      createdAt: new Date(Date.now() - 3 * DAY), resolvedAt: new Date(Date.now() - 2 * DAY), onHoldTotalMs: 0,
+    });
+    await setDoc(doc(db, "tickets", "old"), {
+      ...ticket({ status: "RESOLVED", assigneeId: "admin" }),
+      createdAt: new Date(Date.now() - 11 * DAY), resolvedAt: new Date(Date.now() - 10 * DAY),
+    });
     await setDoc(doc(db, "tickets", "t1", "comments", "c1"), { authorId: "admin", text: "public", isInternal: false });
     await setDoc(doc(db, "tickets", "t1", "comments", "c2"), { authorId: "admin", text: "secret", isInternal: true });
     await setDoc(doc(db, "notifications", "n1"), { ...notification({ audience: "emp", createdBy: "admin" }), createdAt: new Date() });
@@ -125,4 +137,47 @@ test("notifications: own feed only, and you can only mark yourself as read", asy
   await assertSucceeds(getDocs(query(collection(as("admin"), "notifications"), where("audience", "in", ["admin", "ADMINS"]))));
   await assertSucceeds(updateDoc(doc(as("emp"), "notifications", "n1"), { readBy: arrayUnion("emp") }));
   await assertFails(updateDoc(doc(as("emp"), "notifications", "n1"), { readBy: arrayUnion("someoneElse") }));
+});
+
+test("only a Super Admin can grant Super Admin or change User Priority", async () => {
+  await assertFails(updateDoc(doc(as("admin"), "users", "emp"), { role: "SUPER_ADMIN" }));
+  await assertFails(updateDoc(doc(as("admin"), "users", "emp"), { role: "OWNER" }));
+  await assertSucceeds(updateDoc(doc(as("boss"), "users", "emp"), { role: "SUPER_ADMIN" }));
+  await assertFails(updateDoc(doc(as("admin"), "users", "other"), { userPriority: "VIP" }));
+  await assertSucceeds(updateDoc(doc(as("boss"), "users", "other"), { userPriority: "VIP" }));
+});
+
+test("users cannot set their own priority or admin-managed fields", async () => {
+  await assertFails(updateDoc(doc(as("emp"), "users", "emp"), { userPriority: "VIP" }));
+  await assertFails(updateDoc(doc(as("emp"), "users", "emp"), { extraFields: { Designation: "CEO" } }));
+  await assertSucceeds(updateDoc(doc(as("emp"), "users", "emp"), { name: "Rahim Uddin", location: "3rd floor" }));
+});
+
+test("requester cannot rewrite SLA timing fields", async () => {
+  const db = as("emp");
+  await assertFails(updateDoc(doc(db, "tickets", "fixed"), { onHoldTotalMs: 999999999 }));
+  await assertFails(updateDoc(doc(db, "tickets", "fixed"), { resolvedAt: new Date() }));
+  await assertFails(updateDoc(doc(db, "tickets", "fixed"), { status: "CLOSED", closedAt: new Date(0) }));
+  await assertSucceeds(updateDoc(doc(db, "tickets", "fixed"), { status: "CLOSED", closedAt: serverTimestamp() }));
+});
+
+test("requester can rate only a fixed ticket", async () => {
+  await assertFails(updateDoc(doc(as("emp"), "tickets", "t1"), { rating: 5, ratedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(as("emp"), "tickets", "fixed"), { rating: 5, ratingComment: "Thanks", ratedAt: serverTimestamp() }));
+});
+
+test("requester can reopen within 7 days of the fix, not after", async () => {
+  const reopen = { status: "REOPENED", resolvedAt: null, closedAt: null, reopenedAt: serverTimestamp(), reopenCount: 1 };
+  await assertSucceeds(updateDoc(doc(as("emp"), "tickets", "fixed"), reopen));
+  await assertFails(updateDoc(doc(as("emp"), "tickets", "old"), reopen));
+  await assertSucceeds(updateDoc(doc(as("admin"), "tickets", "old"), reopen));
+});
+
+test("users can notify the admins or their own ticket's assignee, nobody else", async () => {
+  const db = as("emp");
+  await assertSucceeds(setDoc(doc(db, "notifications", "u1"), notification()));
+  await assertSucceeds(setDoc(doc(db, "notifications", "u2"), notification({ audience: "admin", ticketId: "fixed" })));
+  await assertFails(setDoc(doc(db, "notifications", "u3"), notification({ audience: "other", ticketId: "fixed" })));
+  await assertFails(setDoc(doc(db, "notifications", "u4"), notification({ audience: "other" })));
+  await assertSucceeds(setDoc(doc(as("admin"), "notifications", "a1"), notification({ audience: "other", createdBy: "admin" })));
 });

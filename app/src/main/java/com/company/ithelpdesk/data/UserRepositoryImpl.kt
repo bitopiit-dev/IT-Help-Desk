@@ -77,8 +77,9 @@ class UserRepositoryImpl @Inject constructor(
     override fun observeAllUsers(): Flow<List<UserProfile>> =
         users.asFlow().map { snap -> snap.documents.mapNotNull { it.toUserProfile() }.sortedBy { it.name.lowercase() } }
 
+    // Super Admins work tickets too, so they must appear in the assign list and dashboard workload.
     override fun observeAdmins(): Flow<List<UserProfile>> =
-        users.whereEqualTo("role", Role.ADMIN.name).asFlow()
+        users.whereIn("role", listOf(Role.ADMIN.name, Role.SUPER_ADMIN.name)).asFlow()
             .map { snap ->
                 snap.documents.mapNotNull { it.toUserProfile() }
                     .filter { it.isActive && it.isApproved }

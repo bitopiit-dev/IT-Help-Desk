@@ -32,13 +32,25 @@ service cloud.firestore {
 
       // Users edit their own contact details (and FCM tokens); only admins approve or change roles.
       // Permanent Super Admin cannot be demoted or blocked.
+      // Only a Super Admin may grant or remove Super Admin, and roles must be a known value.
+      function roleChangeOk() {
+        return !changed().hasAny(['role'])
+          || (request.resource.data.role in ['USER', 'ADMIN'])
+          || (isSuperAdmin() && request.resource.data.role == 'SUPER_ADMIN');
+      }
+      // User Priority (VIP etc.) is managed by the Super Admin only.
+      function priorityChangeOk() { return !changed().hasAny(['userPriority']) || isSuperAdmin(); }
+
       allow update: if (signedIn() && request.auth.uid == uid
           && !changed().hasAny(['role', 'isApproved', 'isActive', 'email', 'createdAt',
-                                'approvedAt', 'approvedBy', 'approvedByName']))
+                                'approvedAt', 'approvedBy', 'approvedByName',
+                                'userPriority', 'extraFields']))
         || (isAdmin() && request.auth.uid != uid
-            && (!exists(resource.data) || resource.data.get('role', 'USER') != 'SUPER_ADMIN')
-            && (!exists(resource.data) || resource.data.get('email', '') != 'bgl.it@bitopibd.com'))
-        || (isAdmin() && request.auth.uid == uid && !changed().hasAny(['role', 'isActive', 'isApproved']));
+            && resource.data.get('role', 'USER') != 'SUPER_ADMIN'
+            && resource.data.get('email', '') != 'bgl.it@bitopibd.com'
+            && roleChangeOk() && priorityChangeOk())
+        || (isAdmin() && request.auth.uid == uid && !changed().hasAny(['role', 'isActive', 'isApproved'])
+            && priorityChangeOk());
       allow delete: if false;
     }
 
@@ -69,6 +81,14 @@ service cloud.firestore {
                 'ratedAt', 'updatedAt', 'lastChangedBy', 'lastChangedByName', 'onHoldSince', 'onHoldTotalMs'];
       }
 
+      // Same 7-day window as StatusWorkflow.REOPEN_WINDOW_MS, counted from when it was fixed (or closed).
+      function withinReopenWindow() {
+        let resolved = resource.data.get('resolvedAt', null);
+        let closed = resource.data.get('closedAt', null);
+        return (resolved != null && request.time <= resolved + duration.value(7, 'd'))
+          || (resolved == null && closed != null && request.time <= closed + duration.value(7, 'd'));
+      }
+
       allow read: if isAdmin() || isRequester();
 
       // Ticket numbers: BGL-YYMMDD-XXXX. The v2.0 format BGL-YYYY-XXXX is still accepted so phones
@@ -93,17 +113,29 @@ service cloud.firestore {
           && request.resource.data.ticketNumber == resource.data.ticketNumber
           && !changed().hasAny(['slaResponseDueAt', 'slaResolveDueAt', 'createdAt']))
         ||
-        // Requester: cancel (before work), confirm, reopen, rate.
+        // Requester: cancel (before work), confirm, reopen (within 7 days), rate (once fixed).
+        // SLA and timing fields cannot be set to arbitrary values.
         (isRequester()
           && changed().hasOnly(requesterFields())
           && (
-            request.resource.data.status == resource.data.status
+            (request.resource.data.status == resource.data.status
+              && changed().hasOnly(['rating', 'ratingComment', 'ratedAt', 'updatedAt'])
+              && resource.data.status in ['RESOLVED', 'CLOSED'])
             || (request.resource.data.status == 'CANCELLED' && resource.data.status in ['NEW', 'ASSIGNED'])
             || (request.resource.data.status == 'CLOSED' && resource.data.status == 'RESOLVED')
-            || (request.resource.data.status == 'REOPENED' && resource.data.status in ['RESOLVED', 'CLOSED'])
+            || (request.resource.data.status == 'REOPENED' && resource.data.status in ['RESOLVED', 'CLOSED']
+                && withinReopenWindow())
           )
           && (!changed().hasAny(['rating']) || (request.resource.data.rating is int
-                && request.resource.data.rating >= 1 && request.resource.data.rating <= 5)));
+                && request.resource.data.rating >= 1 && request.resource.data.rating <= 5))
+          && !changed().hasAny(['onHoldTotalMs'])
+          && (!changed().hasAny(['onHoldSince']) || request.resource.data.onHoldSince == null)
+          && (!changed().hasAny(['resolvedAt'])
+              || (request.resource.data.status == 'REOPENED' && request.resource.data.resolvedAt == null))
+          && (!changed().hasAny(['closedAt'])
+              || request.resource.data.closedAt == null || request.resource.data.closedAt == request.time)
+          && (!changed().hasAny(['reopenCount'])
+              || request.resource.data.reopenCount == resource.data.get('reopenCount', 0) + 1));
 
       allow delete: if false;
 
@@ -139,6 +171,14 @@ service cloud.firestore {
 
     // ---------- In-app notifications (written by the app, no Cloud Functions) ----------
     match /notifications/{id} {
+      function notifiesOwnAssignee() {
+        let tid = request.resource.data.get('ticketId', null);
+        return tid is string && tid.size() > 0
+          && exists(/databases/$(database)/documents/tickets/$(tid))
+          && get(/databases/$(database)/documents/tickets/$(tid)).data.requesterId == request.auth.uid
+          && get(/databases/$(database)/documents/tickets/$(tid)).data.get('assigneeId', null) == request.resource.data.audience;
+      }
+
       allow read: if signedIn() && (resource.data.audience == request.auth.uid || isAdmin());
 
       allow create: if signedIn()
@@ -147,7 +187,9 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 140
         && request.resource.data.body is string && request.resource.data.body.size() <= 300
         && request.resource.data.readBy == []
-        && (active()
+        && (isAdmin()
+            // Users may alert the admins, or the person assigned to one of their own tickets.
+            || (active() && (request.resource.data.audience == 'ADMINS' || notifiesOwnAssignee()))
             // A brand-new (unapproved) user may only announce their own sign-up to the admins.
             || (request.resource.data.kind == 'SIGNUP' && request.resource.data.audience == 'ADMINS'));
 
