@@ -1,0 +1,28 @@
+# Weekly dependency update PRs. Take them one group at a time and let CI confirm.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [deps]
+    groups:
+      androidx-compose:
+        patterns: ["androidx.*", "com.google.dagger*"]
+      firebase:
+        patterns: ["com.google.firebase*", "com.google.gms*", "com.google.android.gms*"]
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*", "org.jetbrains.kotlinx*"]
+
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: weekly
+    labels: [deps]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [deps]
