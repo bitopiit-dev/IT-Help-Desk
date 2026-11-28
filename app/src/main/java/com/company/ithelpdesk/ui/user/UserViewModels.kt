@@ -84,7 +84,7 @@ data class CreateTicketForm(
     val showErrors: Boolean = false,
 ) {
     val titleError get() = if (title.isBlank()) "Give the problem a short title" else null
-    val descriptionError get() = if (description.trim().length < 10) "Describe the problem (at least 10 characters)" else null
+    val descriptionError get() = null
     val categoryError get() = if (category == null) "Choose a category" else null
     val isValid get() = titleError == null && descriptionError == null && categoryError == null
 }
@@ -192,7 +192,7 @@ class CreateTicketViewModel @Inject constructor(
                 val ticket = Ticket(
                     id = id,
                     title = f.title.trim(),
-                    description = f.description.trim(),
+                    description = f.description.trim().ifBlank { f.title.trim() },
                     category = f.category!!.name,
                     subCategory = f.subCategory,
                     priority = f.priority,

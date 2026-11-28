@@ -86,6 +86,23 @@ private val priorityEmoji = mapOf(
     Priority.CRITICAL to "🚨",
 )
 
+private data class QuickProblem(
+    val label: String,
+    val categoryName: String,
+    val subCategory: String,
+    val title: String,
+    val priority: Priority,
+)
+
+private val quickProblems = listOf(
+    QuickProblem("PC slow", "Hardware", "Laptop / Desktop", "PC is very slow", Priority.MEDIUM),
+    QuickProblem("Printer problem", "Printer", "Not printing", "Printer not printing", Priority.MEDIUM),
+    QuickProblem("Internet nai", "Network", "Internet slow", "Internet is not working", Priority.HIGH),
+    QuickProblem("ERP login problem", "ERP", "Login", "Cannot log in to ERP", Priority.HIGH),
+    QuickProblem("Password vule gechi", "Access / Password", "Password reset", "Password reset needed", Priority.MEDIUM),
+    QuickProblem("Email problem", "Email", "Cannot send / receive", "Email not working", Priority.MEDIUM),
+)
+
 private val priorityHint = mapOf(
     Priority.LOW to "Whenever you get a chance",
     Priority.MEDIUM to "Annoying, but I can still work",
@@ -143,6 +160,33 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Text("Quick problem", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Tap one and the form fills itself. You can change anything after.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                quickProblems.forEach { problem ->
+                    FilterChip(
+                        selected = form.title == problem.title,
+                        onClick = {
+                            val category = categories.firstOrNull { it.name.equals(problem.categoryName, ignoreCase = true) }
+                            viewModel.update {
+                                copy(
+                                    category = category ?: this.category,
+                                    subCategory = if (category != null) problem.subCategory else this.subCategory,
+                                    title = problem.title,
+                                    priority = problem.priority,
+                                )
+                            }
+                        },
+                        label = { Text(problem.label) },
+                        shape = CircleShape,
+                    )
+                }
+            }
+
             Text("1 · What kind of problem?", style = MaterialTheme.typography.titleMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { c ->
@@ -191,7 +235,7 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
             OutlinedTextField(
                 value = form.description,
                 onValueChange = { v -> viewModel.update { copy(description = v.take(4000)) } },
-                label = { Text("Details") },
+                label = { Text("Details (optional)") },
                 placeholder = {
                     Text(if (isItemRequest) "Why is it needed? Replacing a broken one? How many?" else "What were you doing? Any error message?")
                 },
