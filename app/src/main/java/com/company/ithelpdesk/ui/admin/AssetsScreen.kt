@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.company.ithelpdesk.domain.logic.AssetCsv
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AssetHistory
 import com.company.ithelpdesk.domain.model.AssetStatus
@@ -68,6 +69,15 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
     var editing by remember { mutableStateOf<Asset?>(null) }
     var selected by remember { mutableStateOf<Asset?>(null) }
     val context = LocalContext.current
+    val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
+                    writer.write(AssetCsv.toCsv(viewModel.assetList.value.orEmpty()))
+                }
+            }
+        }
+    }
     val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val text = runCatching {
@@ -117,10 +127,16 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = { csvPicker.launch(arrayOf("text/csv", "text/plain", "application/vnd.ms-excel")) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Import CSV") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { csvPicker.launch(arrayOf("text/csv", "text/plain", "application/vnd.ms-excel")) },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Import CSV") }
+                            OutlinedButton(
+                                onClick = { csvSaver.launch("bgl-assets.csv") },
+                                modifier = Modifier.weight(1f),
+                            ) { Text("Export CSV") }
+                        }
                         Spacer(Modifier.height(8.dp))
                         Row(
                             Modifier.horizontalScroll(rememberScrollState()),

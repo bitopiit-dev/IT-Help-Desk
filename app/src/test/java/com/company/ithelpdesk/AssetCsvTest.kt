@@ -4,6 +4,7 @@
 package com.company.ithelpdesk
 
 import com.company.ithelpdesk.domain.logic.AssetCsv
+import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AssetStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,6 +39,20 @@ class AssetCsvTest {
         val result = AssetCsv.parse(csv)
         assertEquals(1, result.assets.size)
         assertEquals(3, result.errors.size)
+    }
+
+    @Test
+    fun exportRoundTripsThroughImport() {
+        val assets = listOf(
+            Asset(
+                id = "BGL-PC-00001", tag = "BGL-PC-00001", name = "Accounts PC 01", type = "Desktop",
+                department = "Accounts", location = "SFB 7, Floor 2", notes = "Main \"PC\"",
+            ),
+        )
+        val result = AssetCsv.parse(AssetCsv.toCsv(assets))
+        assertEquals(1, result.assets.size)
+        assertEquals("SFB 7, Floor 2", result.assets[0].location)
+        assertEquals("Main \"PC\"", result.assets[0].notes)
     }
 
     @Test

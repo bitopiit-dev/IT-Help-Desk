@@ -73,6 +73,26 @@ object AssetCsv {
         return AssetCsvResult(assets, errors)
     }
 
+    fun toCsv(assets: List<Asset>): String {
+        val zone = ZoneId.of("Asia/Dhaka")
+        fun esc(value: String): String =
+            if (value.any { it == ',' || it == '"' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
+        return buildString {
+            appendLine("tag,name,type,department,location,assignedUserName,serialNumber,warrantyUntil,status,notes")
+            assets.sortedBy { it.tag }.forEach { asset ->
+                val warranty = asset.warrantyUntil?.let {
+                    java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString()
+                } ?: ""
+                appendLine(
+                    listOf(
+                        asset.tag, asset.name, asset.type, asset.department, asset.location,
+                        asset.assignedUserName, asset.serialNumber, warranty, asset.status.name, asset.notes,
+                    ).joinToString(",") { esc(it) },
+                )
+            }
+        }
+    }
+
     private fun parseRows(text: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
