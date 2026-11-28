@@ -58,6 +58,20 @@ Index builds take a few minutes. Rules changes must keep accepting writes from t
 firebase deploy --only functions
 ```
 
+### Weekly troubleshoot email report
+
+`weeklyTroubleshootReport` emails the last 7 days of ticket/troubleshoot details (summary + CSV)
+to **bgl.it@bitopibd.com** every Monday 09:00 Asia/Dhaka. It needs the Blaze plan and SMTP secrets:
+
+```bash
+firebase functions:secrets:set SMTP_HOST
+firebase functions:secrets:set SMTP_PORT
+firebase functions:secrets:set SMTP_USER
+firebase functions:secrets:set SMTP_PASS
+firebase functions:secrets:set REPORT_FROM
+firebase deploy --only functions
+```
+
 ## Security audit before every release
 
 `./scripts/audit-security.sh` (gitleaks on the branch's new commits plus `npm audit` for the function). CI runs the same checks on every PR; do not release with a failing `security` job.

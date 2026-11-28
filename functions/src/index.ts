@@ -11,6 +11,9 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { defineSecret } from "firebase-functions/params";
+import * as nodemailer from "nodemailer";
 
 initializeApp();
 
@@ -60,5 +63,126 @@ export const pushNotification = onDocumentCreated(
       }
     });
     await Promise.all(stale);
+  },
+);
+
+/**
+ * Weekly troubleshoot report -> bgl.it@bitopibd.com (every Monday 09:00 Asia/Dhaka).
+ *
+ * Needs the Blaze plan (scheduled functions) plus SMTP secrets:
+ *   firebase functions:secrets:set SMTP_HOST
+ *   firebase functions:secrets:set SMTP_PORT
+ *   firebase functions:secrets:set SMTP_USER
+ *   firebase functions:secrets:set SMTP_PASS
+ *   firebase functions:secrets:set REPORT_FROM
+ * then: firebase deploy --only functions
+ */
+const smtpHost = defineSecret("SMTP_HOST");
+const smtpPort = defineSecret("SMTP_PORT");
+const smtpUser = defineSecret("SMTP_USER");
+const smtpPass = defineSecret("SMTP_PASS");
+const reportFrom = defineSecret("REPORT_FROM");
+
+const REPORT_TO = "bgl.it@bitopibd.com";
+
+function csvCell(value: unknown): string {
+  const text = String(value ?? "");
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function dateText(value: unknown): string {
+  const date = (value as { toDate?: () => Date } | null)?.toDate?.();
+  return date ? date.toISOString() : "";
+}
+
+export const weeklyTroubleshootReport = onSchedule(
+  {
+    schedule: "0 9 * * 1",
+    timeZone: "Asia/Dhaka",
+    region: REGION,
+    secrets: [smtpHost, smtpPort, smtpUser, smtpPass, reportFrom],
+  },
+  async () => {
+    const db = getFirestore();
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const snap = await db
+      .collection("tickets")
+      .where("createdAt", ">=", weekAgo)
+      .orderBy("createdAt", "desc")
+      .limit(1000)
+      .get();
+
+    const tickets: Array<Record<string, unknown>> = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const byStatus = new Map<string, number>();
+    const byPriority = new Map<string, number>();
+    const byCategory = new Map<string, number>();
+    for (const t of tickets) {
+      const status = String(t.status ?? "UNKNOWN");
+      const priority = String(t.priority ?? "UNKNOWN");
+      const category = String(t.category ?? "Uncategorised");
+      byStatus.set(status, (byStatus.get(status) ?? 0) + 1);
+      byPriority.set(priority, (byPriority.get(priority) ?? 0) + 1);
+      byCategory.set(category, (byCategory.get(category) ?? 0) + 1);
+    }
+    const resolved = tickets.filter((t) => ["RESOLVED", "CLOSED"].includes(String(t.status))).length;
+    const open = tickets.length - resolved;
+
+    const header = [
+      "Ticket", "Title", "Category", "Sub-category", "Priority", "Status",
+      "Requester", "Department", "Location", "Assignee", "Asset",
+      "Created", "Resolved", "Root cause", "Action taken", "Parts used", "Rating",
+    ];
+    const rows = tickets.map((t) => {
+      const resolution = (t.resolution ?? {}) as Record<string, unknown>;
+      return [
+        t.ticketNumber, t.title, t.category, t.subCategory, t.priority, t.status,
+        t.requesterName, t.department, t.location, t.assigneeName ?? "",
+        t.assetName || t.assetTag || "",
+        dateText(t.createdAt), dateText(t.resolvedAt),
+        resolution.rootCause ?? "", resolution.actionTaken ?? "", resolution.partsUsed ?? "",
+        t.rating ?? "",
+      ].map(csvCell).join(",");
+    });
+    const csv = [header.join(","), ...rows].join("\n");
+
+    const summary = (title: string, map: Map<string, number>) =>
+      `${title}: ${[...map.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`;
+
+    const text = [
+      "BGL-IT Help — Weekly Troubleshoot Report",
+      `Period: ${weekAgo.toISOString().slice(0, 10)} to ${now.toISOString().slice(0, 10)}`,
+      "",
+      `Total tickets: ${tickets.length}`,
+      `Resolved/closed: ${resolved}`,
+      `Still open: ${open}`,
+      summary("By status", byStatus),
+      summary("By priority", byPriority),
+      summary("By category", byCategory),
+      "",
+      "Full troubleshoot details are attached as CSV.",
+    ].join("\n");
+
+    const transporter = nodemailer.createTransport({
+      host: smtpHost.value(),
+      port: Number(smtpPort.value() || 587),
+      secure: Number(smtpPort.value() || 587) === 465,
+      auth: { user: smtpUser.value(), pass: smtpPass.value() },
+    });
+
+    await transporter.sendMail({
+      from: reportFrom.value(),
+      to: REPORT_TO,
+      subject: `BGL-IT Help Weekly Troubleshoot Report — ${now.toISOString().slice(0, 10)}`,
+      text,
+      attachments: [
+        {
+          filename: `bgl-weekly-troubleshoot-${now.toISOString().slice(0, 10)}.csv`,
+          content: csv,
+          contentType: "text/csv",
+        },
+      ],
+    });
   },
 );
