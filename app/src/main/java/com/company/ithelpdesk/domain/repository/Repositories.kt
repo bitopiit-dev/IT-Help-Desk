@@ -100,6 +100,13 @@ interface AssetRepository {
     suspend fun importAssets(assets: List<Asset>, actor: UserProfile): Int
 }
 
+interface DevicePresenceRepository {
+    /** Records that this device is signed in now (admin "Active Devices" view). */
+    suspend fun markActive(profile: UserProfile)
+    suspend fun markSignedOut(uid: String)
+    fun observeDevices(): Flow<List<com.company.ithelpdesk.domain.model.DevicePresence>>
+}
+
 interface NotificationRepository {
     /** Notifications for this person: their own, plus the shared admin feed for admins. */
     fun observeFor(profile: UserProfile): Flow<List<AppNotification>>

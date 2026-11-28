@@ -4,12 +4,14 @@
 package com.company.ithelpdesk.di
 
 import com.company.ithelpdesk.data.AssetRepositoryImpl
+import com.company.ithelpdesk.data.DevicePresenceRepositoryImpl
 import com.company.ithelpdesk.data.AuthRepositoryImpl
 import com.company.ithelpdesk.data.NotificationRepositoryImpl
 import com.company.ithelpdesk.data.SettingsRepositoryImpl
 import com.company.ithelpdesk.data.TicketRepositoryImpl
 import com.company.ithelpdesk.data.UserRepositoryImpl
 import com.company.ithelpdesk.domain.repository.AssetRepository
+import com.company.ithelpdesk.domain.repository.DevicePresenceRepository
 import com.company.ithelpdesk.domain.repository.AuthRepository
 import com.company.ithelpdesk.domain.repository.NotificationRepository
 import com.company.ithelpdesk.domain.repository.SettingsRepository
@@ -56,4 +58,5 @@ abstract class RepositoryModule {
     @Binds abstract fun settingsRepository(impl: SettingsRepositoryImpl): SettingsRepository
     @Binds abstract fun notificationRepository(impl: NotificationRepositoryImpl): NotificationRepository
     @Binds abstract fun assetRepository(impl: AssetRepositoryImpl): AssetRepository
+    @Binds abstract fun devicePresenceRepository(impl: DevicePresenceRepositoryImpl): DevicePresenceRepository
 }

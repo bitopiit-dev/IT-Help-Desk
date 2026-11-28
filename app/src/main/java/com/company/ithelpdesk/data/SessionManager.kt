@@ -6,9 +6,14 @@ package com.company.ithelpdesk.data
 import com.company.ithelpdesk.di.ApplicationScope
 import com.company.ithelpdesk.domain.model.UserProfile
 import com.company.ithelpdesk.domain.repository.AuthRepository
+import com.company.ithelpdesk.domain.repository.DevicePresenceRepository
 import com.company.ithelpdesk.domain.repository.UserRepository
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,9 +44,12 @@ sealed interface SessionState {
 class SessionManager @Inject constructor(
     private val auth: AuthRepository,
     private val users: UserRepository,
-    @ApplicationScope scope: CoroutineScope,
+    private val devices: DevicePresenceRepository,
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     private var registeredTokenFor: String? = null
+    private var presenceJob: Job? = null
+    private var presenceUid: String? = null
 
     val state: StateFlow<SessionState> = auth.observeAuthUser()
         .flatMapLatest { user ->
@@ -76,12 +84,28 @@ class SessionManager @Inject constructor(
                     users.addFcmToken(s.profile.uid, token)
                 }
             }
+            if (s is SessionState.Ready && presenceUid != s.profile.uid) {
+                presenceUid = s.profile.uid
+                presenceJob?.cancel()
+                presenceJob = scope.launch {
+                    while (isActive) {
+                        runCatching { devices.markActive(s.profile) }
+                        delay(5 * 60 * 1000L)
+                    }
+                }
+            }
+            if (s !is SessionState.Ready && presenceUid != null) {
+                presenceUid = null
+                presenceJob?.cancel()
+                presenceJob = null
+            }
         }.launchIn(scope)
     }
 
     suspend fun signOut() {
         val uid = profile?.uid ?: auth.currentUser?.uid
         if (uid != null) {
+            runCatching { devices.markSignedOut(uid) }
             runCatching {
                 val token = FirebaseMessaging.getInstance().token.await()
                 users.removeFcmToken(uid, token)

@@ -271,6 +271,21 @@ fun Asset.toMap(): Map<String, Any?> = mapOf(
     "updatedBy" to updatedBy,
 )
 
+fun DocumentSnapshot.toDevicePresence(): com.company.ithelpdesk.domain.model.DevicePresence? {
+    if (!exists()) return null
+    return com.company.ithelpdesk.domain.model.DevicePresence(
+        deviceId = id,
+        uid = getString("uid") ?: "",
+        userName = getString("userName") ?: "",
+        email = getString("email") ?: "",
+        department = getString("department") ?: "",
+        deviceName = getString("deviceName") ?: "",
+        appVersion = getString("appVersion") ?: "",
+        isSignedIn = getBoolean("isSignedIn") ?: false,
+        lastSeenAt = millis("lastSeenAt") ?: 0L,
+    )
+}
+
 fun DocumentSnapshot.toNotification(): AppNotification = AppNotification(
     id = id,
     audience = getString("audience") ?: "",

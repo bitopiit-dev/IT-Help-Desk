@@ -66,6 +66,7 @@ object AdminRoutes {
     const val SLA = "a/sla"
     const val ASSETS = "a/assets"
     const val TV = "a/tv"
+    const val DEVICES = "a/devices"
     const val PROFILE = "a/profile"
     fun ticket(id: String) = "a/ticket/$id"
     fun tickets(assignee: String? = null) = "a/tickets?assignee=${assignee.orEmpty()}"
@@ -198,6 +199,7 @@ fun AdminShell(pendingTicketId: String?, onPendingTicketHandled: () -> Unit) {
                         onSla = { nav.navigate(AdminRoutes.SLA) },
                         onAssets = { nav.navigate(AdminRoutes.ASSETS) },
                         onTv = { nav.navigate(AdminRoutes.TV) },
+                        onDevices = { nav.navigate(AdminRoutes.DEVICES) },
                         onProfile = { nav.navigate(AdminRoutes.PROFILE) },
                     )
                 }
@@ -214,6 +216,7 @@ fun AdminShell(pendingTicketId: String?, onPendingTicketHandled: () -> Unit) {
                     )
                 }
                 composable(AdminRoutes.TV) { TvDashboardScreen(onBack = { nav.popBackStack() }) }
+                composable(AdminRoutes.DEVICES) { ActiveDevicesScreen(onBack = { nav.popBackStack() }) }
                 composable(AdminRoutes.PROFILE) { ProfileContent(hiltViewModel(), extra = { AppLockSetting() }) }
             }
         }

@@ -64,6 +64,28 @@ service cloud.firestore {
       allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
     }
 
+    // ---------- Device presence (admin "Active Devices" view) ----------
+    // Each signed-in device keeps one doc: who is signed in, device name, app version, last seen.
+    match /devices/{deviceId} {
+      function validDevice() {
+        return request.resource.data.uid == request.auth.uid
+          && request.resource.data.get('userName', '') is string && request.resource.data.get('userName', '').size() <= 80
+          && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 120
+          && request.resource.data.get('department', '') is string && request.resource.data.get('department', '').size() <= 80
+          && request.resource.data.get('deviceName', '') is string && request.resource.data.get('deviceName', '').size() <= 80
+          && request.resource.data.get('appVersion', '') is string && request.resource.data.get('appVersion', '').size() <= 20
+          && request.resource.data.get('isSignedIn', false) is bool
+          && request.resource.data.lastSeenAt is timestamp;
+      }
+
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if active() && validDevice()
+        && request.resource.data.get('email', '') == request.auth.token.email;
+      allow update: if active() && resource.data.uid == request.auth.uid && validDevice()
+        && request.resource.data.get('email', resource.data.email) == resource.data.email;
+      allow delete: if false;
+    }
+
     // ---------- Ticket number counters (one document per day: tickets-YYMMDD; tickets-YYYY was v2.0) ----------
     match /counters/{id} {
       allow read: if active();

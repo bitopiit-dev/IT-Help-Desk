@@ -70,7 +70,7 @@ import com.company.ithelpdesk.ui.components.categoryEmoji
 
 /** "Setup" tab: links to the configuration pages and the admin's own profile. */
 @Composable
-fun AdminMoreScreen(onCategories: () -> Unit, onDepartments: () -> Unit, onSla: () -> Unit, onAssets: () -> Unit, onTv: () -> Unit, onProfile: () -> Unit) {
+fun AdminMoreScreen(onCategories: () -> Unit, onDepartments: () -> Unit, onSla: () -> Unit, onAssets: () -> Unit, onTv: () -> Unit, onDevices: () -> Unit, onProfile: () -> Unit) {
     var showShareDialog by remember { mutableStateOf(false) }
     if (showShareDialog) {
         ShareAppDialog(onDismiss = { showShareDialog = false })
@@ -86,6 +86,7 @@ fun AdminMoreScreen(onCategories: () -> Unit, onDepartments: () -> Unit, onSla: 
         SetupRow("⏱️", "SLA targets", "Response and fix times per priority", onSla)
         SetupRow("🏷️", "Assets", "QR tags, device history and warranty", onAssets)
         SetupRow("📺", "TV Dashboard", "Live board for the IT room TV", onTv)
+        SetupRow("📱", "Active Devices", "How many devices and people use the app", onDevices)
         SetupRow("📲", "Share App & QR Code", "Scan QR code or share download link for BGL-IT Help") { showShareDialog = true }
         SetupRow("🧑‍💻", "My profile", "Your details and sign out", onProfile)
         Spacer(Modifier.height(8.dp))
