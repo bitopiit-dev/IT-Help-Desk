@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.6
+
+- A ticket raised without internet (or on a very slow connection) now gets its proper ticket number automatically as soon as the phone is back online.
+- Older tickets show their original number again (for example BGL-2026-0010), so it always matches what you were told.
+
 ## 2.1.5
 
 - The app now tells you when a new version is out, right when you open it. Tap "Update now" to get it, or "Later" to be reminded tomorrow.

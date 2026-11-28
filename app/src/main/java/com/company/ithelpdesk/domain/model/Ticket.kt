@@ -121,11 +121,8 @@ data class Ticket(
     val resolution: Resolution? = null,
     val reopenCount: Int = 0,
 ) {
-    /** Ticket numbers come from a Firestore counter; converts old format if needed. */
-    val displayNumber: String get() {
-        if (ticketNumber.isBlank()) return "#" + id.take(6).uppercase()
-        return TicketNumber.formatDisplayNumber(ticketNumber, createdAt)
-    }
+    /** Ticket numbers come from a Firestore counter and are shown as stored. */
+    val displayNumber: String get() = TicketNumber.display(ticketNumber, id)
 }
 
 data class Comment(
