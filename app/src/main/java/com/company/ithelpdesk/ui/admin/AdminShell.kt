@@ -64,6 +64,7 @@ object AdminRoutes {
     const val CATEGORIES = "a/categories"
     const val DEPARTMENTS = "a/departments"
     const val SLA = "a/sla"
+    const val ASSETS = "a/assets"
     const val PROFILE = "a/profile"
     fun ticket(id: String) = "a/ticket/$id"
     fun tickets(assignee: String? = null) = "a/tickets?assignee=${assignee.orEmpty()}"
@@ -194,6 +195,7 @@ fun AdminShell(pendingTicketId: String?, onPendingTicketHandled: () -> Unit) {
                         onCategories = { nav.navigate(AdminRoutes.CATEGORIES) },
                         onDepartments = { nav.navigate(AdminRoutes.DEPARTMENTS) },
                         onSla = { nav.navigate(AdminRoutes.SLA) },
+                        onAssets = { nav.navigate(AdminRoutes.ASSETS) },
                         onProfile = { nav.navigate(AdminRoutes.PROFILE) },
                     )
                 }
@@ -203,6 +205,12 @@ fun AdminShell(pendingTicketId: String?, onPendingTicketHandled: () -> Unit) {
                 composable(AdminRoutes.CATEGORIES) { CategoriesScreen(onBack = { nav.popBackStack() }) }
                 composable(AdminRoutes.DEPARTMENTS) { DepartmentsScreen(onBack = { nav.popBackStack() }) }
                 composable(AdminRoutes.SLA) { SlaScreen(onBack = { nav.popBackStack() }) }
+                composable(AdminRoutes.ASSETS) {
+                    AssetsScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenTicket = { nav.navigate(AdminRoutes.ticket(it)) },
+                    )
+                }
                 composable(AdminRoutes.PROFILE) { ProfileContent(hiltViewModel(), extra = { AppLockSetting() }) }
             }
         }

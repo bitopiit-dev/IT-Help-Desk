@@ -240,6 +240,7 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
                             InfoRow("Category", listOf(t.category, t.subCategory).filter { it.isNotBlank() }.joinToString(" › "))
                             InfoRow("Assignee", t.assigneeName ?: "Unassigned")
                             InfoRow("Asset tag", t.assetTag)
+                            if (t.assetName.isNotBlank()) InfoRow("Asset", listOf(t.assetName, t.assetType).filter { it.isNotBlank() }.joinToString(" · "))
                             InfoRow("Device", t.deviceInfo?.summary ?: "")
                             InfoRow("Created", formatDateTime(t.createdAt))
                             InfoRow("1st response", formatDuration(TicketTimes.firstResponseMs(t)))

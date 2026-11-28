@@ -122,6 +122,7 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
         }
     }
     LaunchedEffect(form.error) { form.error?.let { snackbar.showSnackbar(it) } }
+    LaunchedEffect(form.assetTag) { viewModel.lookupAsset() }
 
     Scaffold(
         topBar = {
@@ -274,18 +275,26 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
             Text("5 · Extras", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = form.assetTag,
-                onValueChange = { v -> viewModel.update { copy(assetTag = v.take(60)) } },
+                onValueChange = { v -> viewModel.setAssetTag(v) },
                 label = { Text("Asset tag (optional)") },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 trailingIcon = {
                     IconButton(onClick = {
                         GmsBarcodeScanning.getClient(context).startScan()
-                            .addOnSuccessListener { code -> code.rawValue?.let { v -> viewModel.update { copy(assetTag = v) } } }
+                            .addOnSuccessListener { code -> code.rawValue?.let { v -> viewModel.setAssetTag(v, fromScan = true) } }
                     }) { Icon(Icons.Outlined.QrCodeScanner, "Scan barcode") }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+            form.asset?.let { asset ->
+                Text(
+                    listOf("🏷️ ${asset.displayName}", asset.type, asset.department, asset.location)
+                        .filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text("How should IT reach you?", style = MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ContactMethod.entries.forEach { m ->

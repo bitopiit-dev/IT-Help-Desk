@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.BuildConfig
 import com.company.ithelpdesk.data.SessionManager
+import com.company.ithelpdesk.domain.model.Asset
+import com.company.ithelpdesk.domain.model.AssetTags
 import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.domain.model.ContactMethod
 import com.company.ithelpdesk.domain.model.DeviceInfo
@@ -18,6 +20,7 @@ import com.company.ithelpdesk.domain.model.SlaSettings
 import com.company.ithelpdesk.domain.model.Ticket
 import com.company.ithelpdesk.domain.model.TicketStatus
 import com.company.ithelpdesk.domain.model.UserProfile
+import com.company.ithelpdesk.domain.repository.AssetRepository
 import com.company.ithelpdesk.domain.repository.SettingsRepository
 import com.company.ithelpdesk.domain.repository.TicketRepository
 import com.company.ithelpdesk.domain.repository.WriteResult
@@ -30,6 +33,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -71,6 +76,7 @@ data class CreateTicketForm(
     val priority: Priority = Priority.MEDIUM,
     val contactMethod: ContactMethod = ContactMethod.IN_APP,
     val assetTag: String = "",
+    val asset: Asset? = null,
     val photos: List<Uri> = emptyList(),
     val submitting: Boolean = false,
     val progress: String? = null,
@@ -92,6 +98,7 @@ class CreateTicketViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: TicketRepository,
     settings: SettingsRepository,
+    private val assets: AssetRepository,
     private val session: SessionManager,
 ) : ViewModel() {
 
@@ -132,6 +139,32 @@ class CreateTicketViewModel @Inject constructor(
 
     fun update(block: CreateTicketForm.() -> CreateTicketForm) = _form.update { it.block().copy(error = null) }
 
+    private var assetLookupJob: Job? = null
+
+    fun setAssetTag(value: String, fromScan: Boolean = false) {
+        val tag = if (fromScan) AssetTags.fromQr(value) else value.take(60)
+        _form.update { form ->
+            val keepAsset = form.asset?.takeIf { it.id == AssetTags.normalize(tag) }
+            form.copy(assetTag = tag, asset = keepAsset, error = null)
+        }
+    }
+
+    fun lookupAsset() {
+        val tag = _form.value.assetTag
+        assetLookupJob?.cancel()
+        if (!AssetTags.isValid(tag)) {
+            _form.update { it.copy(asset = null) }
+            return
+        }
+        assetLookupJob = viewModelScope.launch {
+            delay(400)
+            val found = assets.getByTag(tag)
+            _form.update { form ->
+                if (AssetTags.normalize(form.assetTag) == AssetTags.normalize(tag)) form.copy(asset = found) else form
+            }
+        }
+    }
+
     fun addPhotos(uris: List<Uri>) = _form.update { f ->
         f.copy(photos = (f.photos + uris).distinct().take(MAX_PHOTOS))
     }
@@ -168,7 +201,7 @@ class CreateTicketViewModel @Inject constructor(
                     requesterPhone = me.phone,
                     requesterEmail = me.email,
                     department = me.department,
-                    location = me.location,
+                    location = f.asset?.location?.ifBlank { me.location } ?: me.location,
                     attachments = attachments,
                     deviceInfo = DeviceInfo(
                         manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() },
@@ -176,7 +209,10 @@ class CreateTicketViewModel @Inject constructor(
                         androidVersion = Build.VERSION.RELEASE,
                         appVersion = BuildConfig.VERSION_NAME,
                     ),
-                    assetTag = f.assetTag.trim(),
+                    assetTag = f.asset?.tag ?: f.assetTag.trim(),
+                    assetId = f.asset?.id ?: "",
+                    assetName = f.asset?.displayName ?: "",
+                    assetType = f.asset?.type ?: "",
                     contactMethod = f.contactMethod,
                 )
                 val result = repo.createTicket(ticket, sla.value)
