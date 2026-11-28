@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.data.SessionManager
 import com.company.ithelpdesk.domain.logic.SlaCalculator
+import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.domain.model.Department
 import com.company.ithelpdesk.domain.model.Priority
@@ -17,6 +18,7 @@ import com.company.ithelpdesk.domain.model.Ticket
 import com.company.ithelpdesk.domain.model.TicketStatus
 import com.company.ithelpdesk.domain.model.UserPriority
 import com.company.ithelpdesk.domain.model.UserProfile
+import com.company.ithelpdesk.domain.repository.AssetRepository
 import com.company.ithelpdesk.domain.repository.AuthRepository
 import com.company.ithelpdesk.domain.repository.SettingsRepository
 import com.company.ithelpdesk.domain.repository.TicketRepository
@@ -298,4 +300,23 @@ class AdminSettingsViewModel @Inject constructor(
     fun deleteDepartment(d: Department) = action("Deleted ${d.name}") { settings.deleteDepartment(d.id) }
 
     fun saveSla(s: SlaSettings) = action("SLA targets saved. They apply to new tickets.") { settings.saveSla(s) }
+}
+
+// ---------- Assets ----------
+
+@HiltViewModel
+class AssetViewModel @Inject constructor(
+    private val assets: AssetRepository,
+    private val tickets: TicketRepository,
+    session: SessionManager,
+) : AdminBaseViewModel() {
+    private val me: UserProfile = session.requireProfile()
+
+    val assetList: StateFlow<List<Asset>?> = assets.observeAssets()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun save(asset: Asset) = action("Saved asset ${asset.tag}") { assets.save(asset, me) }
+
+    fun history(asset: Asset): Flow<List<Ticket>> = tickets.observeTicketsByAsset(asset.id, asset.tag)
 }
