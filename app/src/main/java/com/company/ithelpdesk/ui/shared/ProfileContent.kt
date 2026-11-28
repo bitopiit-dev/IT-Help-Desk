@@ -316,6 +316,8 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                     }
                 }
 
+                TwoFactorSetting()
+
                 AppCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

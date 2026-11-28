@@ -10,6 +10,7 @@
 - IT room TV dashboard: a live board with open, critical, SLA and resolved-today counts that stays awake on Android TV.
 - Admins can see app usage in Setup → Active Devices: active now, active today, total devices and total users, with each device's last-seen time.
 - New sign-up alerts now have Accept and Deny buttons, so admins can decide without leaving Alerts.
+- Two-factor authentication: users can turn on an authenticator-app code in Profile, and sign-in asks for it when enabled.
 - The Share App QR code and download link now always point to the newest GitHub Release, so shared installs get the latest version.
 - Profile now has a short Bangla/English how-to-use guide covering tickets, photos, status, confirm/reopen and urgent problems.
 

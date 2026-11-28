@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.RocketLaunch
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
@@ -186,6 +188,30 @@ private fun LoginForm(vm: AuthViewModel, state: AuthViewModel.UiState, onRegiste
     val history = vm.loginHistory
     val suggestions = history.filter {
         email.isNotBlank() && it.contains(email.trim(), ignoreCase = true) && !it.equals(email.trim(), ignoreCase = true)
+    }
+
+    if (state.needsMfa) {
+        var mfaCode by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { vm.cancelMfa() },
+            title = { Text("Two-factor code") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Enter the 6-digit code from your authenticator app.")
+                    OutlinedTextField(
+                        value = mfaCode,
+                        onValueChange = { mfaCode = it.filter { ch -> ch.isDigit() }.take(6) },
+                        label = { Text("6-digit code") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { vm.completeMfa(mfaCode) }, enabled = !state.loading) { Text("Verify") }
+            },
+            dismissButton = { TextButton(onClick = { vm.cancelMfa() }) { Text("Cancel") } },
+        )
     }
 
     Text("Sign in", style = MaterialTheme.typography.headlineSmall)

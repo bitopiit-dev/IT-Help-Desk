@@ -31,6 +31,13 @@ interface AuthRepository {
     fun observeAuthUser(): Flow<AuthUser?>
     val currentUser: AuthUser?
     suspend fun signIn(email: String, password: String)
+    /** Finishes a sign-in that asked for a two-factor (authenticator) code. */
+    suspend fun completeMfaSignIn(code: String)
+    /** Starts authenticator (TOTP) enrollment; returns the setup key to type into the app. */
+    suspend fun startTotpEnrollment(): com.company.ithelpdesk.domain.model.TotpEnrollment
+    suspend fun confirmTotpEnrollment(code: String)
+    suspend fun disableTotp()
+    fun isTotpEnrolled(): Boolean
     suspend fun register(email: String, password: String): AuthUser
     suspend fun sendPasswordReset(email: String)
     suspend fun updatePassword(newPassword: String)

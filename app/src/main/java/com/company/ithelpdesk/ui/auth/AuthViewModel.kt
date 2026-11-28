@@ -51,7 +51,12 @@ class AuthViewModel @Inject constructor(
     private val loginPreferences: LoginPreferences,
 ) : ViewModel() {
 
-    data class UiState(val loading: Boolean = false, val error: String? = null, val info: String? = null)
+    data class UiState(
+        val loading: Boolean = false,
+        val error: String? = null,
+        val info: String? = null,
+        val needsMfa: Boolean = false,
+    )
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -72,16 +77,48 @@ class AuthViewModel @Inject constructor(
 
     private fun isEmail(email: String) = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
 
+    private var pendingMfaEmail: String = ""
+    private var pendingMfaRemember: Boolean = false
+
     fun signIn(email: String, password: String, rememberMe: Boolean = false) {
         if (email.isBlank() || password.isBlank()) {
             _state.update { it.copy(error = "Enter your email and password.") }
             return
         }
-        launchAction {
-            auth.signIn(email, password)
-            loginPreferences.saveLogin(email, rememberMe)
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null, info = null, needsMfa = false) }
+            try {
+                auth.signIn(email, password)
+                loginPreferences.saveLogin(email, rememberMe)
+                _state.update { it.copy(loading = false) }
+            } catch (e: com.company.ithelpdesk.domain.model.MfaRequiredException) {
+                pendingMfaEmail = email
+                pendingMfaRemember = rememberMe
+                _state.update { it.copy(loading = false, needsMfa = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, error = e.userMessage()) }
+            }
         }
     }
+
+    fun completeMfa(code: String) {
+        if (code.isBlank()) {
+            _state.update { it.copy(error = "Enter the 6-digit code from your authenticator app.") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
+            try {
+                auth.completeMfaSignIn(code)
+                loginPreferences.saveLogin(pendingMfaEmail, pendingMfaRemember)
+                _state.update { it.copy(loading = false, needsMfa = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, error = "That code didn't work. Try the newest code.") }
+            }
+        }
+    }
+
+    fun cancelMfa() = _state.update { it.copy(needsMfa = false, error = null) }
 
     fun resetPassword(email: String) {
         if (!isEmail(email)) {

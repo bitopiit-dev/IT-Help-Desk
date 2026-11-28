@@ -87,3 +87,9 @@ data class UserProfile(
 }
 
 data class AuthUser(val uid: String, val email: String)
+
+/** Thrown when a correct password still needs a two-factor code to finish signing in. */
+class MfaRequiredException : Exception("Two-factor code required")
+
+/** Authenticator setup details shown once during 2FA enrollment. */
+data class TotpEnrollment(val secretKey: String, val qrCodeUrl: String)

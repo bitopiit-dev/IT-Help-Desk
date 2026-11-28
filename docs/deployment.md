@@ -58,6 +58,13 @@ Index builds take a few minutes. Rules changes must keep accepting writes from t
 firebase deploy --only functions
 ```
 
+### Two-factor authentication (2FA)
+
+The app supports authenticator-app (TOTP) 2FA: users enable it in Profile, and sign-in then asks
+for the 6-digit code. Firebase requires the project to be upgraded to **Identity Platform** with
+**TOTP MFA enabled** (Firebase console → Authentication → Sign-in method → Multi-factor
+authentication) before enrollment works. Admins should enable 2FA first.
+
 ### Weekly troubleshoot email report
 
 `weeklyTroubleshootReport` emails the last 7 days of ticket/troubleshoot details (summary + CSV)
