@@ -91,6 +91,22 @@ class TicketRepositoryImpl @Inject constructor(
             .asFlow()
             .map { snap -> snap.documents.mapNotNull { it.toTicket() } }
 
+    override fun observeTicketsByAsset(assetId: String, assetTag: String): Flow<List<Ticket>> {
+        val byId = tickets.whereEqualTo("assetId", assetId)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(100)
+            .asFlow()
+            .map { snap -> snap.documents.mapNotNull { it.toTicket() } }
+        val byTag = tickets.whereEqualTo("assetTag", assetTag)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(100)
+            .asFlow()
+            .map { snap -> snap.documents.mapNotNull { it.toTicket() } }
+        return combine(byId, byTag) { a, b ->
+            (a + b).distinctBy { it.id }.sortedByDescending { it.createdAt }
+        }
+    }
+
     override fun observeTicket(id: String): Flow<Ticket?> =
         tickets.document(id).asFlow().map { it.toTicket() }
 

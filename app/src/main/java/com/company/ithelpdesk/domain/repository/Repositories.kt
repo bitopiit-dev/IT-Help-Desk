@@ -7,6 +7,7 @@ import android.net.Uri
 import com.company.ithelpdesk.domain.logic.DashboardSource
 import com.company.ithelpdesk.domain.logic.NotificationDraft
 import com.company.ithelpdesk.domain.model.AppNotification
+import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AppUpdateInfo
 import com.company.ithelpdesk.domain.model.Attachment
 import com.company.ithelpdesk.domain.model.AuthUser
@@ -63,6 +64,7 @@ interface TicketRepository {
     fun observeOpenTickets(): Flow<List<Ticket>>
     fun observeRecentClosed(limit: Long = 100): Flow<List<Ticket>>
     fun observeTicketsByAssignee(uid: String): Flow<List<Ticket>>
+    fun observeTicketsByAsset(assetId: String, assetTag: String): Flow<List<Ticket>>
     fun observeTicket(id: String): Flow<Ticket?>
     fun observeComments(ticketId: String, includeInternal: Boolean): Flow<List<Comment>>
     fun observeHistory(ticketId: String): Flow<List<StatusChange>>
@@ -89,6 +91,12 @@ interface TicketRepository {
     suspend fun assign(ticket: Ticket, assignee: UserProfile, actor: UserProfile): WriteResult
     suspend fun addComment(ticket: Ticket, actor: UserProfile, text: String, images: List<Attachment>, internal: Boolean): WriteResult
     suspend fun rate(ticket: Ticket, actor: UserProfile, rating: Int, comment: String): WriteResult
+}
+
+interface AssetRepository {
+    fun observeAssets(): Flow<List<Asset>>
+    suspend fun getByTag(tag: String): Asset?
+    suspend fun save(asset: Asset, actor: UserProfile)
 }
 
 interface NotificationRepository {

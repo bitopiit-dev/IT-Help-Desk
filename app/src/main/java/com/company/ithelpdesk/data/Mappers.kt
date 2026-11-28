@@ -3,6 +3,8 @@
 
 package com.company.ithelpdesk.data
 
+import com.company.ithelpdesk.domain.model.Asset
+import com.company.ithelpdesk.domain.model.AssetStatus
 import com.company.ithelpdesk.domain.model.Attachment
 import com.company.ithelpdesk.domain.model.AppNotification
 import com.company.ithelpdesk.domain.model.Category
@@ -110,6 +112,9 @@ fun DocumentSnapshot.toTicket(): Ticket? {
         attachments = get("attachments").toAttachments(),
         deviceInfo = device,
         assetTag = getString("assetTag") ?: "",
+        assetId = getString("assetId") ?: "",
+        assetName = getString("assetName") ?: "",
+        assetType = getString("assetType") ?: "",
         contactMethod = ContactMethod.from(getString("contactMethod")),
         createdAt = millis("createdAt") ?: 0L,
         updatedAt = millis("updatedAt"),
@@ -154,6 +159,9 @@ fun Ticket.toCreateMap(): Map<String, Any?> = mapOf(
         )
     },
     "assetTag" to assetTag,
+    "assetId" to assetId,
+    "assetName" to assetName,
+    "assetType" to assetType,
     "contactMethod" to contactMethod.name,
     "createdAt" to FieldValue.serverTimestamp(),
     "updatedAt" to FieldValue.serverTimestamp(),
@@ -224,6 +232,44 @@ fun Category.toMap(): Map<String, Any?> = mapOf(
 )
 
 fun DocumentSnapshot.toDepartment(): Department = Department(id = id, name = getString("name") ?: "")
+
+fun DocumentSnapshot.toAsset(): Asset? {
+    if (!exists()) return null
+    return Asset(
+        id = id,
+        tag = getString("tag") ?: id,
+        name = getString("name") ?: "",
+        type = getString("type") ?: "Other",
+        department = getString("department") ?: "",
+        location = getString("location") ?: "",
+        assignedUserName = getString("assignedUserName") ?: "",
+        serialNumber = getString("serialNumber") ?: "",
+        warrantyUntil = millis("warrantyUntil"),
+        status = AssetStatus.from(getString("status")),
+        notes = getString("notes") ?: "",
+        createdAt = millis("createdAt") ?: 0L,
+        updatedAt = millis("updatedAt"),
+        createdBy = getString("createdBy") ?: "",
+        updatedBy = getString("updatedBy") ?: "",
+    )
+}
+
+fun Asset.toMap(): Map<String, Any?> = mapOf(
+    "tag" to tag,
+    "name" to name,
+    "type" to type,
+    "department" to department,
+    "location" to location,
+    "assignedUserName" to assignedUserName,
+    "serialNumber" to serialNumber,
+    "warrantyUntil" to warrantyUntil?.toTimestamp(),
+    "status" to status.name,
+    "notes" to notes,
+    "createdAt" to if (createdAt > 0L) createdAt.toTimestamp() else FieldValue.serverTimestamp(),
+    "updatedAt" to FieldValue.serverTimestamp(),
+    "createdBy" to createdBy,
+    "updatedBy" to updatedBy,
+)
 
 fun DocumentSnapshot.toNotification(): AppNotification = AppNotification(
     id = id,
