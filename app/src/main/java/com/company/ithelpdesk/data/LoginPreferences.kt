@@ -36,15 +36,15 @@ class LoginPreferences @Inject constructor(
     fun saveLogin(email: String, remember: Boolean) {
         val cleanEmail = email.trim()
         rememberMe = remember
-        if (remember && cleanEmail.isNotBlank()) {
-            savedEmail = cleanEmail
+        if (cleanEmail.isNotBlank()) {
+            // Always remember the email for suggestions on this device.
             val currentHistory = loginHistory.toMutableList()
             currentHistory.remove(cleanEmail)
             currentHistory.add(0, cleanEmail)
             loginHistory = currentHistory.take(5)
-        } else if (!remember) {
-            savedEmail = ""
         }
+        // Prefill next time only when "Remember me" is on.
+        savedEmail = if (remember) cleanEmail else ""
     }
 
     fun clearHistory() {

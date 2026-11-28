@@ -182,14 +182,21 @@ private fun LoginForm(vm: AuthViewModel, state: AuthViewModel.UiState, onRegiste
     var password by rememberSaveable { mutableStateOf("") }
     var rememberMe by rememberSaveable { mutableStateOf(vm.savedRememberMe) }
     var showHistoryMenu by remember { mutableStateOf(false) }
+    var showSuggestions by remember { mutableStateOf(false) }
     val history = vm.loginHistory
+    val suggestions = history.filter {
+        email.isNotBlank() && it.contains(email.trim(), ignoreCase = true) && !it.equals(email.trim(), ignoreCase = true)
+    }
 
     Text("Sign in", style = MaterialTheme.typography.headlineSmall)
 
     Box(modifier = Modifier.fillMaxWidth()) {
         AppTextField(
             value = email,
-            onChange = { email = it },
+            onChange = {
+                email = it
+                showSuggestions = it.isNotBlank()
+            },
             label = "Email",
             icon = Icons.Outlined.Email,
             keyboardType = KeyboardType.Email,
@@ -207,23 +214,27 @@ private fun LoginForm(vm: AuthViewModel, state: AuthViewModel.UiState, onRegiste
         )
         if (history.isNotEmpty()) {
             DropdownMenu(
-                expanded = showHistoryMenu,
-                onDismissRequest = { showHistoryMenu = false },
+                expanded = showHistoryMenu || (showSuggestions && suggestions.isNotEmpty()),
+                onDismissRequest = {
+                    showHistoryMenu = false
+                    showSuggestions = false
+                },
                 modifier = Modifier.fillMaxWidth(0.85f),
             ) {
                 Text(
-                    "Login History",
+                    if (showHistoryMenu) "Login History" else "Suggested emails",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
-                history.forEach { item ->
+                (if (showHistoryMenu) history else suggestions).forEach { item ->
                     DropdownMenuItem(
                         text = { Text(item) },
                         leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             email = item
                             showHistoryMenu = false
+                            showSuggestions = false
                         },
                     )
                 }
