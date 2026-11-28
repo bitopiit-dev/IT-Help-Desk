@@ -87,7 +87,7 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
 
     Box(Modifier.fillMaxSize().background(TvBackgroundBrush)) {
         AnimatedTvBackground()
-        Box(Modifier.fillMaxSize().padding(28.dp)) {
+        Box(Modifier.fillMaxSize().padding(start = 28.dp, top = 28.dp, end = 28.dp, bottom = 58.dp)) {
         if (ui.loading) {
             LoadingBox()
         } else {
@@ -124,6 +124,13 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
             }
         }
         }
+        Text(
+            "@2026 K/Arifur Rahman",
+            color = TvGold,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 18.dp),
+        )
     }
 }
 
