@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.7
+
+- The Share App QR code and download link now always point to the newest GitHub Release, so shared installs get the latest version.
+
 ## 2.1.6
 
 - A ticket raised without internet (or on a very slow connection) now gets its proper ticket number automatically as soon as the phone is back online.
