@@ -61,7 +61,7 @@ firebase deploy --only functions
 ### Weekly troubleshoot email report
 
 `weeklyTroubleshootReport` emails the last 7 days of ticket/troubleshoot details (summary + CSV)
-to **bgl.it@bitopibd.com** every Monday 09:00 Asia/Dhaka. It needs the Blaze plan and SMTP secrets:
+to **bgl.it@bitopibd.com** every Thursday 19:30 Asia/Dhaka. It needs the Blaze plan and SMTP secrets:
 
 ```bash
 firebase functions:secrets:set SMTP_HOST

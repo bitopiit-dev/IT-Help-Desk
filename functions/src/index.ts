@@ -67,7 +67,7 @@ export const pushNotification = onDocumentCreated(
 );
 
 /**
- * Weekly troubleshoot report -> bgl.it@bitopibd.com (every Monday 09:00 Asia/Dhaka).
+ * Weekly troubleshoot report -> bgl.it@bitopibd.com (every Thursday 19:30 Asia/Dhaka).
  *
  * Needs the Blaze plan (scheduled functions) plus SMTP secrets:
  *   firebase functions:secrets:set SMTP_HOST
@@ -97,7 +97,7 @@ function dateText(value: unknown): string {
 
 export const weeklyTroubleshootReport = onSchedule(
   {
-    schedule: "0 9 * * 1",
+    schedule: "30 19 * * 4",
     timeZone: "Asia/Dhaka",
     region: REGION,
     secrets: [smtpHost, smtpPort, smtpUser, smtpPass, reportFrom],
