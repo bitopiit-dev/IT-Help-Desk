@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.4
 
 ### Fixes
 - Super Admins now appear in the "Assign…" list and in the dashboard workload.
