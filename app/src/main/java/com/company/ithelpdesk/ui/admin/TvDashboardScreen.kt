@@ -39,9 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,14 +126,34 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
             }
         }
         }
-        Text(
-            "@2026 K/Arifur Rahman",
-            color = TvGold,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.ExtraBold,
+        AnimatedSignature(
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 18.dp),
         )
     }
+}
+
+@Composable
+private fun AnimatedSignature(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "signature")
+    val progress by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2600), RepeatMode.Restart), label = "shimmer")
+    val pulse by transition.animateFloat(0.82f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "pulse")
+    val startX = -320f + progress * 640f
+    val brush = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFFB8860B).copy(alpha = pulse),
+            TvGold.copy(alpha = pulse),
+            Color(0xFFFFF3C4).copy(alpha = pulse),
+            TvGold.copy(alpha = pulse),
+            Color(0xFFB8860B).copy(alpha = pulse),
+        ),
+        start = Offset(startX, 0f),
+        end = Offset(startX + 320f, 0f),
+    )
+    Text(
+        "@2026 K/Arifur Rahman",
+        style = TextStyle(brush = brush, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
+        modifier = modifier,
+    )
 }
 
 @Composable
