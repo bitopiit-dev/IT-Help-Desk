@@ -28,6 +28,12 @@ const ticket = (overrides = {}) => ({
 
 const as = (uid) => env.authenticatedContext(uid, { email: users[uid]?.email ?? `${uid}@example.com` }).firestore();
 
+const asset = (overrides = {}) => ({
+  tag: "BGL-PC-00125", name: "Accounts PC 12", type: "Desktop", department: "Accounts",
+  location: "SFB 7", assignedUserName: "", serialNumber: "", warrantyUntil: null,
+  status: "ACTIVE", notes: "", createdBy: "admin", updatedBy: "admin", ...overrides,
+});
+
 const notification = (overrides = {}) => ({
   audience: "ADMINS", title: "t", body: "b", ticketId: null, kind: "TICKET", createdBy: "emp",
   createdAt: serverTimestamp(), readBy: [], ...overrides,
@@ -59,6 +65,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "tickets", "t1", "comments", "c1"), { authorId: "admin", text: "public", isInternal: false });
     await setDoc(doc(db, "tickets", "t1", "comments", "c2"), { authorId: "admin", text: "secret", isInternal: true });
     await setDoc(doc(db, "notifications", "n1"), { ...notification({ audience: "emp", createdBy: "admin" }), createdAt: new Date() });
+    await setDoc(doc(db, "assets", "BGL-PC-00125"), asset());
   });
 });
 
@@ -219,4 +226,20 @@ test("an admin's phone can number a requester's offline ticket", async () => {
   b.set(doc(db, "counters", "tickets-261023"), { value: 1 });
   b.update(doc(db, "tickets", "offline2"), { ticketNumber: "BGL-261023-0001" });
   await assertSucceeds(b.commit());
+});
+
+test("assets: active users can read, only admins can write valid assets", async () => {
+  await assertSucceeds(getDoc(doc(as("emp"), "assets", "BGL-PC-00125")));
+  await assertFails(getDoc(doc(as("pending"), "assets", "BGL-PC-00125")));
+  await assertFails(setDoc(doc(as("emp"), "assets", "BGL-PC-00999"), asset({ tag: "BGL-PC-00999" })));
+  await assertSucceeds(setDoc(doc(as("admin"), "assets", "BGL-PC-00999"), asset({ tag: "BGL-PC-00999" })));
+  await assertFails(setDoc(doc(as("admin"), "assets", "BGL-PC-00888"), asset({ tag: "BGL-PC-00888", status: "BROKEN" })));
+  await assertFails(setDoc(doc(as("admin"), "assets", "BGL-PC-00777"), asset({ tag: "OTHER" })));
+});
+
+test("tickets can carry asset links, with bounded asset fields", async () => {
+  await assertSucceeds(setDoc(doc(as("emp"), "tickets", "asset1"), ticket({
+    assetTag: "BGL-PC-00125", assetId: "BGL-PC-00125", assetName: "Accounts PC 12", assetType: "Desktop",
+  })));
+  await assertFails(setDoc(doc(as("emp"), "tickets", "asset2"), ticket({ assetName: "x".repeat(81) })));
 });

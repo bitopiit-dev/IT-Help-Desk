@@ -104,6 +104,10 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 120
         && request.resource.data.description is string && request.resource.data.description.size() <= 4000
         && request.resource.data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && request.resource.data.get('assetTag', '') is string && request.resource.data.get('assetTag', '').size() <= 60
+        && request.resource.data.get('assetId', '') is string && request.resource.data.get('assetId', '').size() <= 60
+        && request.resource.data.get('assetName', '') is string && request.resource.data.get('assetName', '').size() <= 80
+        && request.resource.data.get('assetType', '') is string && request.resource.data.get('assetType', '').size() <= 40
         && request.resource.data.attachments.size() <= 5;
 
       // A ticket saved offline gets its number later, once: from '' to the value its day's counter
@@ -213,6 +217,29 @@ service cloud.firestore {
         && changed().hasOnly(['readBy'])
         && request.resource.data.readBy.hasAll(resource.data.readBy)
         && request.resource.data.readBy.toSet().difference(resource.data.readBy.toSet()).hasOnly([request.auth.uid]);
+      allow delete: if false;
+    }
+
+    // ---------- Assets ----------
+
+    match /assets/{assetId} {
+      function validAsset() {
+        return request.resource.data.tag == assetId
+          && request.resource.data.tag.matches('[A-Z0-9][A-Z0-9._-]{2,59}')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.type is string && request.resource.data.type.size() <= 40
+          && request.resource.data.department is string && request.resource.data.department.size() <= 80
+          && request.resource.data.location is string && request.resource.data.location.size() <= 120
+          && request.resource.data.assignedUserName is string && request.resource.data.assignedUserName.size() <= 80
+          && request.resource.data.serialNumber is string && request.resource.data.serialNumber.size() <= 80
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 500
+          && request.resource.data.status in ['ACTIVE', 'IN_REPAIR', 'RETIRED']
+          && (request.resource.data.get('warrantyUntil', null) == null
+              || request.resource.data.warrantyUntil is timestamp);
+      }
+
+      allow read: if active();
+      allow create, update: if isAdmin() && validAsset();
       allow delete: if false;
     }
 

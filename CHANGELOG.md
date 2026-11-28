@@ -1,7 +1,8 @@
 # Changelog
 
-## 2.1.7
+## 2.1.8
 
+- Asset QR registry: admins can register devices with QR tags, users can scan a tag to auto-fill asset details, and admins can see each asset's ticket history and repeat faults.
 - The Share App QR code and download link now always point to the newest GitHub Release, so shared installs get the latest version.
 - Profile now has a short Bangla/English how-to-use guide covering tickets, photos, status, confirm/reopen and urgent problems.
 
