@@ -6,6 +6,7 @@ package com.company.ithelpdesk.ui.admin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.data.SessionManager
+import com.company.ithelpdesk.domain.logic.AssetCsv
 import com.company.ithelpdesk.domain.logic.SlaCalculator
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.Category
@@ -317,6 +318,26 @@ class AssetViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun save(asset: Asset) = action("Saved asset ${asset.tag}") { assets.save(asset, me) }
+
+    fun importCsv(text: String) {
+        viewModelScope.launch {
+            try {
+                val result = AssetCsv.parse(text)
+                if (result.assets.isEmpty()) {
+                    setMessage(result.errors.firstOrNull() ?: "No valid asset rows found.")
+                    return@launch
+                }
+                val imported = assets.importAssets(result.assets, me)
+                val skipped = result.errors.size
+                setMessage(
+                    if (skipped == 0) "Imported $imported assets"
+                    else "Imported $imported assets · $skipped rows skipped",
+                )
+            } catch (e: Exception) {
+                setMessage(e.userMessage())
+            }
+        }
+    }
 
     fun history(asset: Asset): Flow<List<Ticket>> = tickets.observeTicketsByAsset(asset.id, asset.tag)
 }

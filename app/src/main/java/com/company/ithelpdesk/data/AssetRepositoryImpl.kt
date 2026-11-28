@@ -51,4 +51,13 @@ class AssetRepositoryImpl @Inject constructor(
         )
         assets.document(id).set(toSave.toMap()).await()
     }
+
+    override suspend fun importAssets(assets: List<Asset>, actor: UserProfile): Int {
+        var imported = 0
+        assets.forEach { asset ->
+            save(asset, actor)
+            imported++
+        }
+        return imported
+    }
 }

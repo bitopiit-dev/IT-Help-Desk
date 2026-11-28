@@ -97,6 +97,7 @@ interface AssetRepository {
     fun observeAssets(): Flow<List<Asset>>
     suspend fun getByTag(tag: String): Asset?
     suspend fun save(asset: Asset, actor: UserProfile)
+    suspend fun importAssets(assets: List<Asset>, actor: UserProfile): Int
 }
 
 interface NotificationRepository {

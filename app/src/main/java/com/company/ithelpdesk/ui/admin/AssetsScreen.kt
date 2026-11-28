@@ -3,6 +3,8 @@
 
 package com.company.ithelpdesk.ui.admin
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -39,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +67,19 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
     var statusFilter by rememberSaveable { mutableStateOf<AssetStatus?>(null) }
     var editing by remember { mutableStateOf<Asset?>(null) }
     var selected by remember { mutableStateOf<Asset?>(null) }
+    val context = LocalContext.current
+    val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+            }.getOrNull()
+            if (text.isNullOrBlank()) {
+                viewModel.importCsv("")
+            } else {
+                viewModel.importCsv(text)
+            }
+        }
+    }
 
     LaunchedEffect(message) {
         message?.let {
@@ -99,6 +116,11 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { csvPicker.launch(arrayOf("text/csv", "text/plain", "application/vnd.ms-excel")) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Import CSV") }
                         Spacer(Modifier.height(8.dp))
                         Row(
                             Modifier.horizontalScroll(rememberScrollState()),
