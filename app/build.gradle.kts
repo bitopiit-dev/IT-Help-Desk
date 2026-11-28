@@ -1,4 +1,5 @@
 import com.android.build.gradle.api.ApkVariantOutput
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -8,6 +9,28 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
 }
+
+// Release signing credentials. Never write passwords in this file.
+// Local machine: copy keystore.properties.example to keystore.properties (gitignored) and fill it in.
+// CI: the release workflow sets BGL_KEYSTORE_FILE, BGL_KEYSTORE_PASSWORD, BGL_KEY_ALIAS, BGL_KEY_PASSWORD.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun signingValue(propKey: String, envKey: String): String? =
+    keystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile: File =
+    rootProject.file(signingValue("storeFile", "BGL_KEYSTORE_FILE") ?: "app/keystore/release.jks")
+
+val hasReleaseSigning: Boolean = releaseStoreFile.exists() &&
+    listOf(
+        "storePassword" to "BGL_KEYSTORE_PASSWORD",
+        "keyAlias" to "BGL_KEY_ALIAS",
+        "keyPassword" to "BGL_KEY_PASSWORD",
+    ).all { (prop, env) -> signingValue(prop, env) != null }
 
 android {
     namespace = "com.company.ithelpdesk"
@@ -29,22 +52,27 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file("keystore/release.jks")
-            storePassword = "bglithelpdeskpass"
-            keyAlias = "bglitdesk"
-            keyPassword = "bglithelpdeskpass"
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = signingValue("storePassword", "BGL_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "BGL_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "BGL_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            // Signed with the release key when it is available, so a debug build installs over the
+            // release app and matches the SHA-1 registered in Firebase. Otherwise (CI, new machines)
+            // the standard debug key is used.
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
