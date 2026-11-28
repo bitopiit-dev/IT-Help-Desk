@@ -7,6 +7,7 @@
 - Raising a ticket is easier: quick problem buttons fill the form, and details are optional.
 - Profile now links to the developer's portfolio.
 - Smoother premium motion: button press effects, loading shimmer and an animated ticket-sent confirmation.
+- IT room TV dashboard: a live board with open, critical, SLA and resolved-today counts that stays awake on Android TV.
 - The Share App QR code and download link now always point to the newest GitHub Release, so shared installs get the latest version.
 - Profile now has a short Bangla/English how-to-use guide covering tickets, photos, status, confirm/reopen and urgent problems.
 

@@ -341,3 +341,48 @@ class AssetViewModel @Inject constructor(
 
     fun history(asset: Asset): Flow<List<Ticket>> = tickets.observeTicketsByAsset(asset.id, asset.tag)
 }
+
+// ---------- TV dashboard ----------
+
+data class TvDashboardUi(
+    val loading: Boolean = true,
+    val open: Int = 0,
+    val critical: Int = 0,
+    val breached: Int = 0,
+    val atRisk: Int = 0,
+    val inProgress: Int = 0,
+    val newToday: Int = 0,
+    val resolvedToday: Int = 0,
+    val focus: List<Ticket> = emptyList(),
+)
+
+@HiltViewModel
+class TvDashboardViewModel @Inject constructor(
+    tickets: TicketRepository,
+) : ViewModel() {
+    val ui: StateFlow<TvDashboardUi> = combine(
+        tickets.observeOpenTickets(),
+        tickets.observeRecentClosed(100),
+    ) { open, closed ->
+        val now = System.currentTimeMillis()
+        val dayStart = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka"))
+            .atStartOfDay(java.time.ZoneId.of("Asia/Dhaka")).toInstant().toEpochMilli()
+        val focus = open.sortedWith(
+            compareByDescending<Ticket> { SlaCalculator.evaluate(it, now) == SlaState.BREACHED }
+                .thenByDescending { it.priority.rank }
+                .thenBy { SlaCalculator.remainingMs(it, now) ?: Long.MAX_VALUE },
+        ).take(8)
+        TvDashboardUi(
+            loading = false,
+            open = open.size,
+            critical = open.count { it.priority == Priority.CRITICAL },
+            breached = open.count { SlaCalculator.evaluate(it, now) == SlaState.BREACHED },
+            atRisk = open.count { SlaCalculator.evaluate(it, now) == SlaState.AT_RISK },
+            inProgress = open.count { it.status == TicketStatus.IN_PROGRESS },
+            newToday = open.count { it.createdAt >= dayStart },
+            resolvedToday = closed.count { (it.resolvedAt ?: 0L) >= dayStart },
+            focus = focus,
+        )
+    }.catch { emit(TvDashboardUi(loading = false)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TvDashboardUi())
+}
