@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.5
+
+- The app now tells you when a new version is out, right when you open it. Tap "Update now" to get it, or "Later" to be reminded tomorrow.
+- "Check updates" in your profile now always finds the newest version and downloads the right file.
+
 ## 2.1.4
 
 ### Fixes

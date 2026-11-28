@@ -31,6 +31,7 @@ import com.company.ithelpdesk.ui.components.ErrorBox
 import com.company.ithelpdesk.ui.components.LoadingBox
 import com.company.ithelpdesk.ui.components.LocalAvatarLoader
 import com.company.ithelpdesk.ui.components.LocalImageLoader
+import com.company.ithelpdesk.ui.shared.UpdatePrompt
 import com.company.ithelpdesk.ui.theme.AdminTheme
 import com.company.ithelpdesk.ui.theme.UserTheme
 import com.company.ithelpdesk.ui.user.UserShell
@@ -56,13 +57,17 @@ fun AppRoot(
                 if (s.profile.role.isAdmin) {
                     AdminTheme {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            AppLockGate { AdminShell(pendingTicketId, onPendingTicketHandled) }
+                            AppLockGate {
+                                AdminShell(pendingTicketId, onPendingTicketHandled)
+                                UpdatePrompt()
+                            }
                         }
                     }
                 } else {
                     UserTheme {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                             UserShell(pendingTicketId, onPendingTicketHandled)
+                            UpdatePrompt()
                         }
                     }
                 }
