@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Enable once per clone:  git config core.hooksPath .githooks
+MSG_FILE="$1"
+if grep -qiE "Co-Authored-By:.*(Claude|Anthropic|AI Agent|Copilot)" "$MSG_FILE"; then
+  echo "ERROR: AI co-author trailers are not allowed in commit messages." >&2
+  echo "Strip the Co-Authored-By line and try again." >&2
+  exit 1
+fi
+FIRST_LINE=$(head -n1 "$MSG_FILE")
+if ! printf '%s' "$FIRST_LINE" | grep -qE '^(Merge|Revert|fixup!|squash!|(feat|fix|chore|docs|refactor|test|style|perf|ci)(\([a-z0-9-]+\))?!?: .+)'; then
+  echo "ERROR: commit title must look like: <type>(scope): short description (#issue)" >&2
+  echo "Types: feat fix chore docs refactor test style perf ci" >&2
+  exit 1
+fi
+if [ "${#FIRST_LINE}" -gt 72 ]; then
+  echo "ERROR: commit title is ${#FIRST_LINE} characters; keep it under 72." >&2
+  exit 1
+fi

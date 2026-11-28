@@ -39,7 +39,9 @@ The app talks to the real Firebase project over HTTPS, so it works on office Wi-
 6. In the admin app: **Setup → Categories → Add default categories**, then add **Departments** (they appear on the sign-up form).
 
 ### Release APK
-Build → Generate Signed App Bundle / APK → APK → `release`. Add the keystore's SHA-1/SHA-256 to the Android app in Firebase project settings and download the updated `google-services.json`.
+Releases are built by GitHub Actions: bump `versionCode`/`versionName`, merge, then push a tag such as `v2.1.3`. The signed APK appears on the [Releases page](https://github.com/bitopiit-dev/IT-Help-Desk/releases); staff can always download the newest one from `releases/latest/download/BGL-IT_Help.apk`. Full steps, required secrets and rollback: [docs/deployment.md](docs/deployment.md).
+
+To sign locally, copy `keystore.properties.example` to `keystore.properties` and fill it in (never commit it). Add the keystore's SHA-1/SHA-256 to the Android app in Firebase project settings and download the updated `google-services.json`.
 
 ### Optional: instant push (Blaze plan only)
 ```bash
@@ -59,15 +61,13 @@ Decline / Block → "Access not available" screen; can be restored from People �
 
 ## Tests
 
+Every pull request runs all of these in GitHub Actions (see `.github/workflows/ci.yml`), plus a secret scan and `npm audit`.
+
 ```bash
 ./gradlew testDebugUnitTest                 # workflow, SLA, dashboard, roles, notifications (JVM)
 ./gradlew connectedAndroidTest              # Compose UI tests for the ticket dialogs (device needed)
 cd rules-tests && npm install && npm test   # security rules on the Firestore emulator (needs Java)
 ```
-
-## Build status of this delivery
-
-The domain rules (status workflow, SLA, times, dashboard, roles, notifications, ticket numbers) were compiled with Kotlin 2.0.20 and their 28 unit tests pass. The optional Cloud Function type-checks under `tsc --strict`. The full Android build and the emulator rules tests could not be run where this was produced (no access to Google's Maven repository or the emulator download). Run `./gradlew assembleDebug` in Android Studio; if anything fails, the error names the file and line.
 
 ## Copyright
 
