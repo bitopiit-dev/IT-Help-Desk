@@ -1,6 +1,6 @@
-# BGLITDesk (Android)
+# BGL-IT Help (Android)
 
-BGLITDesk is the BGL IT helpdesk app. Anyone signs up with **any email address**, an **admin approves** the request, and the person lands in one of **two completely separate apps** inside the same APK:
+BGL-IT Help (project name: BGLITDesk) is the BGL IT helpdesk app. Anyone signs up with **any email address**, an **admin approves** the request, and the person lands in one of **two completely separate apps** inside the same APK:
 
 - **User app** – bright violet/pink/orange design. Raise a ticket in under a minute (category tiles, urgency, photos, barcode for asset tag), follow friendly progress steps, chat with IT, confirm the fix, reopen or rate.
 - **Admin app** – dark neon "command centre". Approve or decline sign-ups, manage people and roles, work the full ticket queue (search, filters, SLA), assign, change status with internal notes, see the live dashboard and export CSV, edit categories, departments and SLA targets.
@@ -26,7 +26,7 @@ The app talks to the real Firebase project over HTTPS, so it works on office Wi-
 ## Setup (about 15 minutes)
 
 1. **Firebase console → Authentication → Sign-in method →** enable **Email/Password**.
-2. **Project settings → Your apps → Android app** with package name `com.company.ithelpdesk` (keep it – it must match your existing `google-services.json`). Put `google-services.json` in `app/`.
+2. **Project settings → Your apps → Android app** with package name `com.bitopibd.bglithelpdesk` (the `applicationId`; the Kotlin namespace stays `com.company.ithelpdesk`). Put `google-services.json` in `app/`.
 3. Deploy the security rules and indexes (needs Node.js and `npm i -g firebase-tools`):
    ```bash
    firebase login
@@ -68,3 +68,7 @@ cd rules-tests && npm install && npm test   # security rules on the Firestore em
 ## Build status of this delivery
 
 The domain rules (status workflow, SLA, times, dashboard, roles, notifications, ticket numbers) were compiled with Kotlin 2.0.20 and their 28 unit tests pass. The optional Cloud Function type-checks under `tsc --strict`. The full Android build and the emulator rules tests could not be run where this was produced (no access to Google's Maven repository or the emulator download). Run `./gradlew assembleDebug` in Android Studio; if anything fails, the error names the file and line.
+
+## Copyright
+
+© 2026 Khondaker Arifur Rahman. All Rights Reserved. See [COPYRIGHT.md](COPYRIGHT.md) for the full notice and the third-party components the app uses.
