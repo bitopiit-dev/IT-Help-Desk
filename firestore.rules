@@ -106,7 +106,21 @@ service cloud.firestore {
         && request.resource.data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
         && request.resource.data.attachments.size() <= 5;
 
+      // A ticket saved offline gets its number later, once: from '' to the value its day's counter
+      // reaches in the same transaction, so nobody can pick or reuse a number (TicketNumberBackfill).
+      function numbersOfflineTicket() {
+        let num = request.resource.data.ticketNumber;
+        let parts = num.split('-');
+        return (isAdmin() || isRequester())
+          && changed().hasOnly(['ticketNumber'])
+          && resource.data.get('ticketNumber', '') == ''
+          && num.matches('BGL-[0-9]{6}-[0-9]{4,}')
+          && getAfter(/databases/$(database)/documents/counters/$('tickets-' + parts[1])).data.value == int(parts[2]);
+      }
+
       allow update: if
+        numbersOfflineTicket()
+        ||
         // Admins: anything except identity and SLA due dates.
         (isAdmin()
           && request.resource.data.requesterId == resource.data.requesterId

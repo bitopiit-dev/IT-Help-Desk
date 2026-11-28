@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter
  * The sequence starts again at 0001 every day. It comes from counters/tickets-{YYMMDD}, incremented in the
  * same transaction that creates the ticket, so two people creating tickets at once never get the same number.
  * The date is Bangladesh time, so a ticket raised at 00:30 belongs to the new day for everyone.
+ * A ticket saved offline is numbered later from the counter of the day it was raised (see TicketNumberBackfill).
  */
 object TicketNumber {
     const val PREFIX = "BGL"
@@ -29,17 +30,12 @@ object TicketNumber {
     fun format(date: LocalDate, sequence: Long): String =
         "$PREFIX-${datePart(date)}-" + sequence.toString().padStart(4, '0')
 
-    private val OLD_PATTERN = Regex("""^BGL-(\d{4})-(\d{4,})$""")
-
-    /** Converts older BGL-YYYY-XXXX ticket numbers to BGL-YYMMDD-XXXX using ticket creation date. */
-    fun formatDisplayNumber(ticketNumber: String, createdAt: Long): String {
-        if (ticketNumber.isBlank()) return ticketNumber
-        val match = OLD_PATTERN.matchEntire(ticketNumber.trim())
-        if (match != null) {
-            val counterStr = match.groupValues[2]
-            val date = dateOf(if (createdAt > 0) createdAt else System.currentTimeMillis())
-            return "$PREFIX-${datePart(date)}-$counterStr"
-        }
-        return ticketNumber
-    }
+    /**
+     * The number people see. Stored numbers are shown exactly as saved: older BGL-YYYY-XXXX numbers
+     * are not rewritten as BGL-YYMMDD-XXXX, because their XXXX counts the whole year, not that day,
+     * and the rewritten number could clash with a real ticket of the same day.
+     * A ticket saved offline has no number yet; it gets one as soon as the phone is back online.
+     */
+    fun display(ticketNumber: String, ticketId: String): String =
+        ticketNumber.trim().ifBlank { "#" + ticketId.take(6).uppercase() }
 }

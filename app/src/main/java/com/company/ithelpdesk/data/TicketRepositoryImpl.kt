@@ -26,6 +26,7 @@ import com.company.ithelpdesk.domain.repository.WriteResult
 import com.company.ithelpdesk.util.ImageCompressor
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -176,13 +177,34 @@ class TicketRepositoryImpl @Inject constructor(
             result = WriteResult.SYNCED
         } else {
             val error = numbered.exceptionOrNull()
-            if (error?.message.orEmpty().contains("PERMISSION_DENIED", true)) throw error!!
-            // Offline: transactions need the server, so save without a number. It still syncs later.
+            val denied = (error as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                error?.message.orEmpty().contains("PERMISSION_DENIED", true)
+            if (denied) throw error!!
+            // Offline or slow: transactions need the server, so save without a number. TicketNumberBackfill
+            // numbers it as soon as the phone is back online (from the counter of the day it was raised).
             saved = base
             result = ref.set(base.toCreateMap()).awaitOrQueued()
         }
         runCatching { notifications.send(listOf(NotificationRules.ticketCreated(saved)), ticket.requesterId) }
         return result
+    }
+
+    override suspend fun assignMissingNumber(ticketId: String): Boolean {
+        val ref = tickets.document(ticketId)
+        return withTimeout(15_000) {
+            db.runTransaction { tx ->
+                val snap = tx.get(ref)
+                if (!snap.exists() || !snap.getString("ticketNumber").isNullOrBlank()) return@runTransaction false
+                // Server time of creation, so the number belongs to the day the person raised it.
+                val createdAt = snap.getTimestamp("createdAt")?.toDate()?.time ?: return@runTransaction false
+                val day = TicketNumber.dateOf(createdAt)
+                val counter = db.collection("counters").document(TicketNumber.counterId(day))
+                val next = (tx.get(counter).getLong("value") ?: 0L) + 1
+                tx.set(counter, mapOf("value" to next))
+                tx.update(ref, "ticketNumber", TicketNumber.format(day, next))
+                true
+            }.await()
+        }
     }
 
     override suspend fun changeStatus(

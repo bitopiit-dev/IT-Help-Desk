@@ -74,6 +74,11 @@ interface TicketRepository {
     suspend fun loadImage(ticketId: String, imageId: String): ByteArray?
 
     suspend fun createTicket(ticket: Ticket, sla: SlaSettings): WriteResult
+    /**
+     * Gives a ticket that was saved offline its number, from the counter of the day it was raised.
+     * Needs the server; returns true only if this call numbered it (false if it already had one).
+     */
+    suspend fun assignMissingNumber(ticketId: String): Boolean
     suspend fun changeStatus(
         ticket: Ticket,
         to: TicketStatus,

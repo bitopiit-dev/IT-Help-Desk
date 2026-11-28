@@ -4,7 +4,7 @@ import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import {
-  doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp, arrayUnion,
+  doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, serverTimestamp, arrayUnion, writeBatch,
 } from "firebase/firestore";
 
 let env;
@@ -180,4 +180,43 @@ test("users can notify the admins or their own ticket's assignee, nobody else", 
   await assertFails(setDoc(doc(db, "notifications", "u3"), notification({ audience: "other", ticketId: "fixed" })));
   await assertFails(setDoc(doc(db, "notifications", "u4"), notification({ audience: "other" })));
   await assertSucceeds(setDoc(doc(as("admin"), "notifications", "a1"), notification({ audience: "other", createdBy: "admin" })));
+});
+
+test("a ticket saved offline gets its number later, once, and only from the counter", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "tickets", "offline"), { ...ticket(), createdAt: new Date() });
+    await setDoc(doc(db, "tickets", "numbered"), { ...ticket({ ticketNumber: "BGL-261022-0001" }), createdAt: new Date() });
+    await setDoc(doc(db, "counters", "tickets-261022"), { value: 3 });
+  });
+  const numberIt = (uid, ticketId, counterValue, number) => {
+    const db = as(uid);
+    const b = writeBatch(db);
+    b.set(doc(db, "counters", "tickets-261022"), { value: counterValue });
+    b.update(doc(db, "tickets", ticketId), { ticketNumber: number });
+    return b.commit();
+  };
+  // A made-up number, without moving the counter.
+  await assertFails(updateDoc(doc(as("emp"), "tickets", "offline"), { ticketNumber: "BGL-261022-0099" }));
+  // Counter moves to 4 but the ticket claims 7.
+  await assertFails(numberIt("emp", "offline", 4, "BGL-261022-0007"));
+  // Someone else's ticket.
+  await assertFails(numberIt("other", "offline", 4, "BGL-261022-0004"));
+  // A ticket that already has a number keeps it.
+  await assertFails(numberIt("emp", "numbered", 4, "BGL-261022-0004"));
+  // The requester's phone numbers it correctly.
+  await assertSucceeds(numberIt("emp", "offline", 4, "BGL-261022-0004"));
+  // And it cannot be renumbered afterwards, not even by an admin.
+  await assertFails(numberIt("admin", "offline", 5, "BGL-261022-0005"));
+});
+
+test("an admin's phone can number a requester's offline ticket", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "tickets", "offline2"), { ...ticket(), createdAt: new Date() });
+  });
+  const db = as("admin");
+  const b = writeBatch(db);
+  b.set(doc(db, "counters", "tickets-261023"), { value: 1 });
+  b.update(doc(db, "tickets", "offline2"), { ticketNumber: "BGL-261023-0001" });
+  await assertSucceeds(b.commit());
 });

@@ -11,7 +11,6 @@ import com.company.ithelpdesk.domain.model.TicketStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 class RolesAndNotificationsTest {
 
@@ -37,10 +36,12 @@ class RolesAndNotificationsTest {
         assertEquals("BGL-260105-0001", TicketNumber.format(java.time.LocalDate.of(2026, 1, 5), 1))
     }
 
-    @Test fun `old ticket numbers are displayed as BGL-YYMMDD-XXXX`() {
-        val ms = Instant.parse("2026-10-22T10:00:00Z").toEpochMilli()
-        assertEquals("BGL-261022-0010", TicketNumber.formatDisplayNumber("BGL-2026-0010", ms))
-        assertEquals("BGL-261022-0001", TicketNumber.formatDisplayNumber("BGL-261022-0001", ms))
+    @Test fun `stored ticket numbers are shown exactly as saved`() {
+        // An old yearly number must not be rewritten into a daily one: 0010 was the 10th of the year.
+        assertEquals("BGL-2026-0010", TicketNumber.display("BGL-2026-0010", "abcdef123"))
+        assertEquals("BGL-261022-0001", TicketNumber.display("BGL-261022-0001", "abcdef123"))
+        // Not numbered yet (saved offline): a short id until the number arrives.
+        assertEquals("#ABCDEF", TicketNumber.display("", "abcdef123"))
     }
 
     @Test fun `ticket date uses Bangladesh time`() {
