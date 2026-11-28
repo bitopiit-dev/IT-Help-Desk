@@ -34,13 +34,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.company.ithelpdesk.domain.logic.AppVersion
 
 /** Shows the app download QR code and share link dialog. */
 @Composable
 fun ShareAppDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val downloadUrl = "https://github.com/bitopiit-dev/IT-Help-Desk/raw/main/BGL-IT_Help.apk"
-    val qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$downloadUrl"
+    val downloadUrl = AppVersion.APK_URL
+    val qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${Uri.encode(downloadUrl)}"
 
     AlertDialog(
         onDismissRequest = onDismiss,
