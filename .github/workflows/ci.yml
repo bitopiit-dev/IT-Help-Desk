@@ -27,7 +27,7 @@ jobs:
           java-version: "17"
 
       # Caches Gradle and validates the wrapper jar.
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Write google-services.json
         env:
