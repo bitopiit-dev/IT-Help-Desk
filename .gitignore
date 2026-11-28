@@ -20,3 +20,25 @@ rules-tests/node_modules/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# --- Secrets (org standard: never commit) ---
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials.json
+/keystore/
+/app/keystore/
+
+# --- Build outputs: publish them as GitHub Release assets, not commits ---
+*.apk
+*.aab
+/app/release/
+/app/debug/
+# Kept for now: the printed QR code (BGL-IT_Help_QR.png, old version) links to this file.
+# Remove this exception and the file once the old QR codes are replaced.
+!/BGL-IT_Help.apk
+
+# --- Firebase CLI cache ---
+.firebase/
