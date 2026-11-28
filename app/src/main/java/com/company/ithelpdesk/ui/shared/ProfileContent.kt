@@ -316,6 +316,35 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                     }
                 }
 
+                AppCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("About the developer", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Khondaker Arifur Rahman · Enterprise Systems & IT Operations Leader",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://bitopiit-dev.github.io/")),
+                                )
+                            },
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text("Portfolio")
+                        }
+                    }
+                }
+
                 updateCheck?.let { state ->
                     when (state) {
                         is ProfileViewModel.UpdateCheckState.Checking -> {

@@ -5,6 +5,7 @@
 - Asset QR registry: admins can register devices with QR tags, users can scan a tag to auto-fill asset details, and admins can see each asset's ticket history and repeat faults.
 - Admins can import and export the asset list as CSV in Setup → Assets.
 - Raising a ticket is easier: quick problem buttons fill the form, and details are optional.
+- Profile now links to the developer's portfolio.
 - The Share App QR code and download link now always point to the newest GitHub Release, so shared installs get the latest version.
 - Profile now has a short Bangla/English how-to-use guide covering tickets, photos, status, confirm/reopen and urgent problems.
 
