@@ -4,6 +4,10 @@
 package com.company.ithelpdesk.ui.components
 
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -185,13 +189,18 @@ fun GradientButton(
 ) {
     val brand = LocalBrand.current
     val shape = RoundedCornerShape(18.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "buttonScale")
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
+        interactionSource = interactionSource,
         shape = shape,
         contentPadding = ButtonDefaults.ContentPadding,
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         modifier = modifier
+            .graphicsLayer(scaleX = scale, scaleY = scale)
             .heightIn(min = 54.dp)
             .clip(shape)
             .background(if (enabled) brand.accentBrush else Brush.linearGradient(listOf(Color.Gray, Color.Gray)), shape),
@@ -284,7 +293,27 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PulsingLogo() }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PulsingLogo()
+            ShimmerBar(0.62f)
+            ShimmerBar(0.45f)
+            ShimmerBar(0.52f)
+        }
+    }
+}
+
+@Composable
+private fun ShimmerBar(widthFraction: Float) {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val alpha by transition.animateFloat(0.25f, 0.65f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
+    Box(
+        Modifier
+            .fillMaxWidth(widthFraction)
+            .height(12.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha * 0.35f)),
+    )
 }
 
 @Composable

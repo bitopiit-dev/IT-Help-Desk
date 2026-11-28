@@ -36,7 +36,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -120,6 +125,8 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
     val snackbar = remember { SnackbarHostState() }
     val brand = LocalBrand.current
     var pendingCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var createdTicketId by rememberSaveable { mutableStateOf<String?>(null) }
+    var createdQueued by rememberSaveable { mutableStateOf(false) }
 
     val gallery = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(CreateTicketViewModel.MAX_PHOTOS),
@@ -133,13 +140,45 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
         when (val e = event) {
             is CreateTicketEvent.Created -> {
                 viewModel.consumeEvent()
-                onCreated(e.ticketId)
+                createdTicketId = e.ticketId
+                createdQueued = e.queued
             }
             null -> Unit
         }
     }
     LaunchedEffect(form.error) { form.error?.let { snackbar.showSnackbar(it) } }
     LaunchedEffect(form.assetTag) { viewModel.lookupAsset() }
+
+    createdTicketId?.let { ticketId ->
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(ticketId) { shown = true }
+        val checkScale by animateFloatAsState(if (shown) 1f else 0.5f, spring(dampingRatio = 0.55f), label = "successScale")
+        AlertDialog(
+            onDismissRequest = { onCreated(ticketId) },
+            title = { Text("Ticket sent to IT") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier
+                            .size(72.dp)
+                            .graphicsLayer(scaleX = checkScale, scaleY = checkScale)
+                            .clip(CircleShape)
+                            .background(brand.accentBrush),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("✓", color = Color.White, fontSize = 38.sp)
+                    }
+                    Text(
+                        if (createdQueued) "Saved on your phone. It will send automatically when internet is back."
+                        else "IT has received your ticket. You can track it from My tickets.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { onCreated(ticketId) }) { Text("View ticket") } },
+            dismissButton = { TextButton(onClick = onBack) { Text("Done") } },
+        )
+    }
 
     Scaffold(
         topBar = {
