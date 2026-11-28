@@ -3,6 +3,7 @@
 
 package com.company.ithelpdesk.data
 
+import com.company.ithelpdesk.domain.logic.AppVersion
 import com.company.ithelpdesk.domain.model.AppUpdateInfo
 import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.domain.model.Department
@@ -11,7 +12,11 @@ import com.company.ithelpdesk.domain.repository.SettingsRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,17 +66,45 @@ class SettingsRepositoryImpl @Inject constructor(
 
     private val appVersionDoc get() = db.collection("settings").document("version")
 
+    /**
+     * The newest release, read from GitHub (written automatically by every release), so nobody has to
+     * edit anything after tagging. The `settings/version` document is only a fallback for when GitHub
+     * cannot be reached; whichever says the higher version wins.
+     */
     override suspend fun getAppUpdateInfo(): AppUpdateInfo {
-        val snap = runCatching { appVersionDoc.get().await() }.getOrNull()
-        if (snap != null && snap.exists()) {
-            val code = snap.getLong("versionCode")?.toInt() ?: 5
-            val name = snap.getString("versionName") ?: "2.1.2"
-            val url = snap.getString("downloadUrl")
-                ?: "https://raw.githubusercontent.com/bitopiit-dev/IT-Help-Desk/main/BGL-IT_Help.apk"
-            val notes = snap.getString("notes") ?: "Bug fixes and performance improvements."
-            return AppUpdateInfo(code, name, url, notes)
+        val fromGitHub = fetchLatestRelease()
+        val fromFirestore = runCatching { appVersionDoc.get().await() }.getOrNull()
+            ?.takeIf { it.exists() }
+            ?.let { snap ->
+                AppUpdateInfo(
+                    latestVersionCode = snap.getLong("versionCode")?.toInt() ?: 0,
+                    latestVersionName = snap.getString("versionName") ?: "",
+                    downloadUrl = snap.getString("downloadUrl") ?: AppVersion.APK_URL,
+                    notes = snap.getString("notes") ?: AppVersion.DEFAULT_NOTES,
+                )
+            }
+        val best = listOfNotNull(fromGitHub, fromFirestore).maxByOrNull { it.latestVersionCode }
+        if (best == null) {
+            throw IllegalStateException("Could not reach the update server. Check your internet connection.")
         }
-        return AppUpdateInfo()
+        return best
+    }
+
+    private suspend fun fetchLatestRelease(): AppUpdateInfo? = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = URL(AppVersion.VERSION_URL).openConnection() as HttpURLConnection
+            try {
+                conn.connectTimeout = 8_000
+                conn.readTimeout = 8_000
+                conn.instanceFollowRedirects = true
+                conn.setRequestProperty("Cache-Control", "no-cache")
+                if (conn.responseCode != HttpURLConnection.HTTP_OK) return@runCatching null
+                val text = conn.inputStream.bufferedReader().use { it.readText().take(8_000) }
+                AppVersion.parse(text)
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
     }
 
     override suspend fun publishAppUpdate(info: AppUpdateInfo) {

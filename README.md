@@ -39,7 +39,7 @@ The app talks to the real Firebase project over HTTPS, so it works on office Wi-
 6. In the admin app: **Setup → Categories → Add default categories**, then add **Departments** (they appear on the sign-up form).
 
 ### Release APK
-Releases are built by GitHub Actions: bump `versionCode`/`versionName`, merge, then push a tag such as `v2.1.3`. The signed APK appears on the [Releases page](https://github.com/bitopiit-dev/IT-Help-Desk/releases); staff can always download the newest one from `releases/latest/download/BGL-IT_Help.apk`. Full steps, required secrets and rollback: [docs/deployment.md](docs/deployment.md).
+Releases are built by GitHub Actions: bump `versionCode`/`versionName`, merge, then push a tag such as `v2.1.3`. The signed APK appears on the [Releases page](https://github.com/bitopiit-dev/IT-Help-Desk/releases); staff can always download the newest one from `releases/latest/download/BGL-IT_Help.apk`. From 2.1.5 the app checks `releases/latest/download/version.txt` when it opens and offers the update itself, using the notes from that version's CHANGELOG section, so write them for staff. Full steps, required secrets and rollback: [docs/deployment.md](docs/deployment.md).
 
 To sign locally, copy `keystore.properties.example` to `keystore.properties` and fill it in (never commit it). Add the keystore's SHA-1/SHA-256 to the Android app in Firebase project settings and download the updated `google-services.json`.
 

@@ -74,6 +74,20 @@ jobs:
           mkdir -p dist
           cp "app/build/outputs/apk/release/BGL-IT Help.apk" dist/BGL-IT_Help.apk
           cp app/build/outputs/bundle/release/app-release.aab "dist/BGL-IT_Help-${GITHUB_REF_NAME}.aab"
+
+      # The app reads releases/latest/download/version.txt on start to offer the update (see AppVersion.kt).
+      - name: Write version.txt for the in-app update prompt
+        run: |
+          VERSION_CODE=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' app/build.gradle.kts)
+          VERSION_NAME="${GITHUB_REF_NAME#v}"
+          {
+            echo "versionCode=$VERSION_CODE"
+            echo "versionName=$VERSION_NAME"
+            echo
+            # This version's section of CHANGELOG.md, without its heading.
+            awk -v v="## $VERSION_NAME" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md
+          } > dist/version.txt
+          cat dist/version.txt
           (cd dist && sha256sum * > SHA256SUMS.txt)
 
       - name: Publish GitHub Release
