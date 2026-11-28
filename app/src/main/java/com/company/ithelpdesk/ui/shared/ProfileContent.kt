@@ -230,6 +230,11 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                     ShareAppDialog(onDismiss = { showShareDialog = false })
                 }
 
+                var showGuide by remember { mutableStateOf(false) }
+                if (showGuide) {
+                    HowToUseDialog(onDismiss = { showGuide = false })
+                }
+
                 val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
 
                 AppCard {
@@ -282,6 +287,31 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                             Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("QR Code")
+                        }
+                    }
+                }
+
+                AppCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("How to use", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Bangla guide: ticket, photo, status, confirm/reopen",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(
+                            onClick = { showGuide = true },
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text("Guide")
                         }
                     }
                 }
