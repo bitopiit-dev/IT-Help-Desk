@@ -300,7 +300,7 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                         Column(modifier = Modifier.weight(1f)) {
                             Text("How to use", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Bangla guide: ticket, photo, status, confirm/reopen",
+                                "Bangla/English guide: ticket, photo, status, confirm/reopen",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

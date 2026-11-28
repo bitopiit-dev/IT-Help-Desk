@@ -3,7 +3,7 @@
 ## 2.1.7
 
 - The Share App QR code and download link now always point to the newest GitHub Release, so shared installs get the latest version.
-- Profile now has a short Bangla how-to-use guide covering tickets, photos, status, confirm/reopen and urgent problems.
+- Profile now has a short Bangla/English how-to-use guide covering tickets, photos, status, confirm/reopen and urgent problems.
 
 ## 2.1.6
 
