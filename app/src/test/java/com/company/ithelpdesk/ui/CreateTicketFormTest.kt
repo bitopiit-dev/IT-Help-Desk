@@ -7,15 +7,16 @@ import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.ui.user.CreateTicketForm
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CreateTicketFormTest {
-    @Test fun `empty form is invalid with messages for each field`() {
+    @Test fun `empty form is invalid with messages for required fields`() {
         val f = CreateTicketForm()
         assertFalse(f.isValid)
         assertNotNull(f.titleError)
-        assertNotNull(f.descriptionError)
+        assertNull(f.descriptionError)
         assertNotNull(f.categoryError)
     }
 
@@ -28,8 +29,8 @@ class CreateTicketFormTest {
         assertTrue(f.isValid)
     }
 
-    @Test fun `too short description is rejected`() {
-        val f = CreateTicketForm(title = "x", description = "broken", category = Category.DEFAULTS.first())
-        assertFalse(f.isValid)
+    @Test fun `blank description is accepted when title and category are set`() {
+        val f = CreateTicketForm(title = "Printer problem", description = "", category = Category.DEFAULTS.first())
+        assertTrue(f.isValid)
     }
 }
