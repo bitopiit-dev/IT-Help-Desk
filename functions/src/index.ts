@@ -8,7 +8,7 @@
  *   cd functions && npm install && cd .. && firebase deploy --only functions
  */
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
@@ -114,7 +114,7 @@ export const weeklyTroubleshootReport = onSchedule(
       .limit(1000)
       .get();
 
-    const tickets: Array<Record<string, unknown>> = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const tickets: Array<Record<string, unknown>> = snap.docs.map((doc: QueryDocumentSnapshot) => ({ id: doc.id, ...doc.data() }));
     const byStatus = new Map<string, number>();
     const byPriority = new Map<string, number>();
     const byCategory = new Map<string, number>();
