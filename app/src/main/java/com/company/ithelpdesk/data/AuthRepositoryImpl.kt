@@ -63,7 +63,7 @@ class AuthRepositoryImpl @Inject constructor(
         val secret = TotpMultiFactorGenerator.generateSecret(session).await()
         pendingSecret = secret
         return TotpEnrollment(
-            secretKey = secret.secretKey,
+            secretKey = secret.sharedSecretKey,
             qrCodeUrl = secret.generateQrCodeUrl(user.email ?: user.uid, "BGL-IT Help"),
         )
     }

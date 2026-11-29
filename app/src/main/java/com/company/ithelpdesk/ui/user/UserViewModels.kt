@@ -84,7 +84,7 @@ data class CreateTicketForm(
     val showErrors: Boolean = false,
 ) {
     val titleError get() = if (title.isBlank()) "Give the problem a short title" else null
-    val descriptionError get() = null
+    val descriptionError: String? get() = null
     val categoryError get() = if (category == null) "Choose a category" else null
     val isValid get() = titleError == null && descriptionError == null && categoryError == null
 }
