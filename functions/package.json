@@ -18,7 +18,7 @@
   "devDependencies": {
     "@types/node": "20.16.5",
     "@types/nodemailer": "^6.4.17",
-    "typescript": "5.6.2"
+    "typescript": "7.0.2"
   },
   "overrides": {
     "node-forge": "1.4.3"
