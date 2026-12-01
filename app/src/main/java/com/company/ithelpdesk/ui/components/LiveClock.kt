@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,7 +99,8 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
     val seconds = now.format(DateTimeFormatter.ofPattern("ss", Locale.US))
     val ampm = now.format(DateTimeFormatter.ofPattern("a", Locale.US))
     val day = now.dayOfWeek.getDisplayName(JTextStyle.FULL, Locale.US)
-    val date = now.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.US))
+    val date = now.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.US))
+    val fullDate = now.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.US))
     val shape = RoundedCornerShape(26.dp)
 
     val blink = rememberInfiniteTransition(label = "blink")
@@ -110,7 +112,7 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
             .border(1.5.dp, Brush.linearGradient(brand.accent), shape)
     }
-    val big = TextStyle(fontFamily = Sora, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, color = fg)
+    val big = TextStyle(fontFamily = Sora, fontWeight = FontWeight.ExtraBold, fontSize = 42.sp, color = fg)
     val small = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = fg)
 
     Row(
@@ -119,7 +121,7 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
             .clip(shape)
             .then(surface)
             .padding(horizontal = 18.dp, vertical = 14.dp)
-            .clearAndSetSemantics { contentDescription = "$day, $date, ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}" },
+            .clearAndSetSemantics { contentDescription = "$day, $fullDate, ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -127,7 +129,7 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
                 if (c == ':') {
                     Text(":", style = big, modifier = Modifier.alpha(colonAlpha).padding(horizontal = 1.dp))
                 } else {
-                    RollingDigit(c, big, 28.dp)
+                    RollingDigit(c, big, 27.dp)
                 }
             }
             Column(Modifier.padding(start = 6.dp, bottom = 8.dp)) {
@@ -137,18 +139,30 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(8.dp).clip(CircleShape)
                         .background(if (onGradient) Color(0xFFA3E635) else MaterialTheme.colorScheme.secondary),
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(day, style = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = fg))
+                Text(
+                    day,
+                    style = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = fg),
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.End,
+                )
             }
             Spacer(Modifier.height(2.dp))
-            Text(date, style = MaterialTheme.typography.bodyMedium.copy(color = sub))
+            Text(
+                date,
+                style = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = sub),
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.End,
+            )
         }
     }
 }

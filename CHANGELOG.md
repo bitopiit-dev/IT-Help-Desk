@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1
+
+- Fixed the home clock card so long weekday names like Wednesday stay on one line.
+
 ## 2.3.0
 
 - Smart triage: new tickets now suggest category, sub-category, priority, team and confidence from Bangla/English wording; admins see the suggestion and can smart-assign to the least-loaded suitable admin.
