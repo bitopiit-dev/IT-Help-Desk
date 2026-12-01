@@ -19,8 +19,8 @@ object ImageCompressor {
     const val MAX_BYTES = 600_000
     private val SIDES = intArrayOf(1280, 1024, 800, 640)
 
-    /** Square, centre-cropped 320 px JPEG (~20–40 KB) for profile photos. */
-    fun avatar(context: Context, uri: Uri, side: Int = 320): ByteArray {
+    /** Square, centre-cropped 720 px JPEG for profile photos, clear in the full-photo view. */
+    fun avatar(context: Context, uri: Uri, side: Int = 720): ByteArray {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("Could not read image file")
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

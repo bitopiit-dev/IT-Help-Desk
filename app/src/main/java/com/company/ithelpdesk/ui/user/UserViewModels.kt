@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.BuildConfig
 import com.company.ithelpdesk.data.SessionManager
+import com.company.ithelpdesk.data.SessionState
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AssetTags
 import com.company.ithelpdesk.domain.model.Category
@@ -23,6 +24,7 @@ import com.company.ithelpdesk.domain.model.UserProfile
 import com.company.ithelpdesk.domain.repository.AssetRepository
 import com.company.ithelpdesk.domain.repository.SettingsRepository
 import com.company.ithelpdesk.domain.repository.TicketRepository
+import com.company.ithelpdesk.domain.repository.UserRepository
 import com.company.ithelpdesk.domain.repository.WriteResult
 import com.company.ithelpdesk.util.userMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
@@ -53,9 +56,40 @@ data class MyTicketsUi(
 class MyTicketsViewModel @Inject constructor(
     repo: TicketRepository,
     settings: SettingsRepository,
-    session: SessionManager,
+    private val session: SessionManager,
+    private val users: UserRepository,
 ) : ViewModel() {
     val me: UserProfile = session.requireProfile()
+
+    val profile: StateFlow<UserProfile> = session.state
+        .filterIsInstance<SessionState.Ready>()
+        .map { it.profile }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), me)
+
+    private val _photoBusy = MutableStateFlow(false)
+    val photoBusy: StateFlow<Boolean> = _photoBusy.asStateFlow()
+
+    private val _photoMessage = MutableStateFlow<String?>(null)
+    val photoMessage: StateFlow<String?> = _photoMessage.asStateFlow()
+
+    fun consumePhotoMessage() { _photoMessage.value = null }
+
+    fun setPhoto(uri: Uri) = photoAction("Profile photo updated 📸") { users.setPhoto(profile.value.uid, uri) }
+    fun removePhoto() = photoAction("Profile photo removed") { users.removePhoto(profile.value.uid) }
+
+    private fun photoAction(success: String, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            _photoBusy.value = true
+            try {
+                block()
+                _photoMessage.value = success
+            } catch (e: Exception) {
+                _photoMessage.value = e.userMessage()
+            } finally {
+                _photoBusy.value = false
+            }
+        }
+    }
 
     val ui: StateFlow<MyTicketsUi> = repo.observeMyTickets(me.uid)
         .map { MyTicketsUi(loading = false, tickets = it) }

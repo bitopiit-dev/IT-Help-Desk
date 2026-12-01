@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.BuildConfig
 import com.company.ithelpdesk.ui.auth.ProfileFields
 import com.company.ithelpdesk.ui.components.AppCard
+import com.company.ithelpdesk.ui.components.ProfilePhotoDialog
 import com.company.ithelpdesk.ui.components.UserAvatar
 import com.company.ithelpdesk.ui.components.GradientButton
 import com.company.ithelpdesk.ui.components.GradientHero
@@ -95,6 +96,7 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var photoMenu by remember { mutableStateOf(false) }
+    var showPhoto by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     if (showAbout) AboutDialog(onDismiss = { showAbout = false })
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -111,6 +113,17 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
             viewModel.consumeMessage()
         }
     }
+    if (showPhoto) {
+        ProfilePhotoDialog(
+            uid = profile.uid,
+            initials = profile.initials,
+            name = profile.name,
+            photoVersion = profile.photoVersion,
+            onDismiss = { showPhoto = false },
+            onChangePhoto = { showPhoto = false; photoMenu = true },
+            onRemovePhoto = { showPhoto = false; viewModel.removePhoto() },
+        )
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
             GradientHero {
@@ -120,7 +133,9 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                 ) {
                     Box {
                         Box(
-                            Modifier.clip(CircleShape).clickable(enabled = !photoBusy) { photoMenu = true },
+                            Modifier.clip(CircleShape).clickable(enabled = !photoBusy) {
+                                if (profile.photoVersion > 0) showPhoto = true else photoMenu = true
+                            },
                             contentAlignment = Alignment.Center,
                         ) {
                             UserAvatar(profile.uid, profile.initials, size = 104.dp, photoVersion = profile.photoVersion, ring = Color.White)
@@ -136,6 +151,12 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Filled.PhotoCamera, contentDescription = "Change profile photo", tint = Color(0xFF7C3AED), modifier = Modifier.size(18.dp)) }
                         DropdownMenu(expanded = photoMenu, onDismissRequest = { photoMenu = false }) {
+                            if (profile.photoVersion > 0) {
+                                DropdownMenuItem(
+                                    text = { Text("View photo") },
+                                    onClick = { photoMenu = false; showPhoto = true },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text("Choose from gallery") },
                                 leadingIcon = { Icon(Icons.Outlined.PhotoLibrary, null) },

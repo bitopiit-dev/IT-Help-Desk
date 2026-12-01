@@ -5,6 +5,9 @@ package com.company.ithelpdesk.ui.user
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -35,14 +38,24 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,9 +70,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.R
+import com.company.ithelpdesk.ui.components.ProfilePhotoDialog
 import com.company.ithelpdesk.ui.components.UserAvatar
 import com.company.ithelpdesk.ui.components.Banner
 import com.company.ithelpdesk.ui.components.CountBubble
@@ -75,6 +90,7 @@ import com.company.ithelpdesk.ui.components.StatTile
 import com.company.ithelpdesk.ui.components.UserTicketCard
 import com.company.ithelpdesk.ui.theme.LocalBrand
 import com.company.ithelpdesk.util.rememberNow
+import java.io.File
 import java.util.Calendar
 
 private fun greeting(): String = when (Calendar.getInstance()[Calendar.HOUR_OF_DAY]) {
@@ -97,14 +113,101 @@ fun UserHomeScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val now = rememberNow()
     val brand = LocalBrand.current
-    val me = viewModel.me
+    val me by viewModel.profile.collectAsStateWithLifecycle()
+    val photoBusy by viewModel.photoBusy.collectAsStateWithLifecycle()
+    val photoMessage by viewModel.photoMessage.collectAsStateWithLifecycle()
+    val homeContext = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    var photoMenu by remember { mutableStateOf(false) }
+    var showPhoto by remember { mutableStateOf(false) }
+    var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.setPhoto(uri)
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = cameraUri
+        if (ok && uri != null) viewModel.setPhoto(uri)
+    }
+    LaunchedEffect(photoMessage) {
+        photoMessage?.let {
+            snackbar.showSnackbar(it)
+            viewModel.consumePhotoMessage()
+        }
+    }
+    if (showPhoto) {
+        ProfilePhotoDialog(
+            uid = me.uid,
+            initials = me.initials,
+            name = me.name,
+            photoVersion = me.photoVersion,
+            onDismiss = { showPhoto = false },
+            onChangePhoto = { showPhoto = false; photoMenu = true },
+            onRemovePhoto = { showPhoto = false; viewModel.removePhoto() },
+        )
+    }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             GradientHero {
                 Column(Modifier.statusBarsPadding().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        UserAvatar(me.uid, me.initials, size = 46.dp, photoVersion = me.photoVersion, ring = Color.White)
+                        Box {
+                            Box(
+                                Modifier.clip(CircleShape).clickable(enabled = !photoBusy) {
+                                    if (me.photoVersion > 0) showPhoto = true else photoMenu = true
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                UserAvatar(me.uid, me.initials, size = 46.dp, photoVersion = me.photoVersion, ring = Color.White)
+                                if (photoBusy) {
+                                    Box(Modifier.size(46.dp).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                    }
+                                }
+                            }
+                            Box(
+                                Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(Color.White)
+                                    .clickable(enabled = !photoBusy) { photoMenu = true },
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Filled.PhotoCamera, contentDescription = "Upload profile photo", tint = Color(0xFF7C3AED), modifier = Modifier.size(12.dp)) }
+                            DropdownMenu(expanded = photoMenu, onDismissRequest = { photoMenu = false }) {
+                                if (me.photoVersion > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("View photo") },
+                                        onClick = { photoMenu = false; showPhoto = true },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Choose from gallery") },
+                                    leadingIcon = { Icon(Icons.Outlined.PhotoLibrary, null) },
+                                    onClick = {
+                                        photoMenu = false
+                                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Take a selfie") },
+                                    leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null) },
+                                    onClick = {
+                                        photoMenu = false
+                                        val dir = File(homeContext.cacheDir, "camera").apply { mkdirs() }
+                                        val uri = FileProvider.getUriForFile(
+                                            homeContext, "${homeContext.packageName}.fileprovider", File(dir, "avatar_${System.currentTimeMillis()}.jpg"),
+                                        )
+                                        cameraUri = uri
+                                        camera.launch(uri)
+                                    },
+                                )
+                                if (me.photoVersion > 0) {
+                                    DropdownMenuItem(
+                                        text = { Text("Remove photo") },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                        onClick = { photoMenu = false; viewModel.removePhoto() },
+                                    )
+                                }
+                            }
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("${greeting()},", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
@@ -256,6 +359,8 @@ fun UserHomeScreen(
                 UserTicketCard(t, now, onClick = { onOpenTicket(t.id) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
             }
         }
+    }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

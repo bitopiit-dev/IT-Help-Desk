@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Users can upload a profile photo from the home-screen avatar, and tapping the photo opens a clear full-photo view.
+
 ## 2.1.8
 
 - Asset QR registry: admins can register devices with QR tags, users can scan a tag to auto-fill asset details, and admins can see each asset's ticket history and repeat faults.
