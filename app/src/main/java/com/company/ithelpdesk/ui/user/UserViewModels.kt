@@ -75,6 +75,7 @@ class MyTicketsViewModel @Inject constructor(
     fun consumePhotoMessage() { _photoMessage.value = null }
 
     fun setPhoto(uri: Uri) = photoAction("Profile photo updated 📸") { users.setPhoto(profile.value.uid, uri) }
+    fun setPhotoBytes(bytes: ByteArray) = photoAction("Profile photo updated 📸") { users.setPhotoBytes(profile.value.uid, bytes) }
     fun removePhoto() = photoAction("Profile photo removed") { users.removePhoto(profile.value.uid) }
 
     private fun photoAction(success: String, block: suspend () -> Unit) {

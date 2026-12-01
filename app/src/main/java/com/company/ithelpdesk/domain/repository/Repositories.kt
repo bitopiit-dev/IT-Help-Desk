@@ -58,6 +58,8 @@ interface UserRepository {
     suspend fun setUserPriority(uid: String, userPriority: UserPriority)
     /** Compresses the picture to a small square and saves it as this user's profile photo. */
     suspend fun setPhoto(uid: String, uri: Uri)
+    /** Saves already-cropped JPEG bytes as this user's profile photo. */
+    suspend fun setPhotoBytes(uid: String, bytes: ByteArray)
     suspend fun removePhoto(uid: String)
     /** JPEG bytes of a profile photo. [version] 0 = known to have no photo, -1 = unknown (try anyway). */
     suspend fun loadPhoto(uid: String, version: Long): ByteArray?

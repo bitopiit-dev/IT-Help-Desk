@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0
+
+- Profile photo upload now has a crop step: drag to position and pinch or slide to zoom before saving.
+
 ## 2.1.9
 
 - Users can upload a profile photo from the home-screen avatar, and tapping the photo opens a clear full-photo view.

@@ -63,6 +63,55 @@ object ImageCompressor {
         }
     }
 
+    /**
+     * Square crop chosen by the user in the crop dialog.
+     * [zoom] 1 = largest square, higher = tighter crop. [offsetX]/[offsetY] are -1..1
+     * (0 = centred) and move the crop window across the photo.
+     */
+    fun cropAvatar(context: Context, uri: Uri, zoom: Float, offsetX: Float, offsetY: Float, side: Int = 720): ByteArray {
+        val bitmap = decodeOriented(context, uri)
+        val cropSize = (minOf(bitmap.width, bitmap.height) / zoom.coerceIn(1f, 3f)).toInt().coerceAtLeast(1)
+        val maxX = (bitmap.width - cropSize).coerceAtLeast(0)
+        val maxY = (bitmap.height - cropSize).coerceAtLeast(0)
+        val x = ((maxX / 2f) + offsetX.coerceIn(-1f, 1f) * (maxX / 2f)).toInt().coerceIn(0, maxX)
+        val y = ((maxY / 2f) + offsetY.coerceIn(-1f, 1f) * (maxY / 2f)).toInt().coerceIn(0, maxY)
+        val cropped = Bitmap.createBitmap(bitmap, x, y, cropSize, cropSize)
+        val scaled = Bitmap.createScaledBitmap(cropped, side, side, true)
+        return ByteArrayOutputStream().use { stream ->
+            scaled.compress(Bitmap.CompressFormat.JPEG, 85, stream)
+            stream.toByteArray()
+        }
+    }
+
+    private fun decodeOriented(context: Context, uri: Uri, maxSide: Int = 2048): Bitmap {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: error("Could not read image file")
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Could not read image bounds")
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = sample },
+        ) ?: error("Could not decode image")
+        val rotation = runCatching {
+            ExifInterface(bytes.inputStream()).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
+            ).let {
+                when (it) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            }
+        }.getOrDefault(0f)
+        if (rotation == 0f) return decoded
+        val matrix = Matrix().apply { postRotate(rotation) }
+        return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+    }
+
     fun compress(context: Context, uri: Uri): ByteArray {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("Could not read image file")

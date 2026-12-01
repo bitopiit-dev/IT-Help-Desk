@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.BuildConfig
 import com.company.ithelpdesk.ui.auth.ProfileFields
 import com.company.ithelpdesk.ui.components.AppCard
+import com.company.ithelpdesk.ui.components.ProfilePhotoCropDialog
 import com.company.ithelpdesk.ui.components.ProfilePhotoDialog
 import com.company.ithelpdesk.ui.components.UserAvatar
 import com.company.ithelpdesk.ui.components.GradientButton
@@ -100,12 +101,20 @@ fun ProfileContent(viewModel: ProfileViewModel, extra: (@Composable () -> Unit)?
     var showAbout by remember { mutableStateOf(false) }
     if (showAbout) AboutDialog(onDismiss = { showAbout = false })
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var cropUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.setPhoto(uri)
+        if (uri != null) cropUri = uri
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = cameraUri
-        if (ok && uri != null) viewModel.setPhoto(uri)
+        if (ok && uri != null) cropUri = uri
+    }
+    cropUri?.let { uri ->
+        ProfilePhotoCropDialog(
+            uri = uri,
+            onDismiss = { cropUri = null },
+            onCropped = { bytes -> cropUri = null; viewModel.setPhotoBytes(bytes) },
+        )
     }
     LaunchedEffect(message) {
         message?.let {

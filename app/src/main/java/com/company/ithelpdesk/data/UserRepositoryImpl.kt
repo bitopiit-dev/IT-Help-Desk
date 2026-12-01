@@ -42,6 +42,12 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun setPhoto(uid: String, uri: Uri) {
         val bytes = withContext(Dispatchers.IO) { ImageCompressor.avatar(context, uri) }
+        savePhotoBytes(uid, bytes)
+    }
+
+    override suspend fun setPhotoBytes(uid: String, bytes: ByteArray) = savePhotoBytes(uid, bytes)
+
+    private suspend fun savePhotoBytes(uid: String, bytes: ByteArray) {
         val encoded = withContext(Dispatchers.Default) { Base64.encodeToString(bytes, Base64.NO_WRAP) }
         avatars.document(uid).set(mapOf("data" to encoded, "updatedAt" to FieldValue.serverTimestamp())).await()
         users.document(uid).update("photoUpdatedAt", FieldValue.serverTimestamp()).await()
