@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0
+
+- Added SLA risk prediction: admins now see a breach-risk score, forecast list, Risk queue sort, TV risk forecast and escalation guidance before tickets breach.
+
 ## 2.3.1
 
 - Fixed the home clock card so long weekday names like Wednesday stay on one line.

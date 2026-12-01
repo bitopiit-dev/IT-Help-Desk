@@ -302,6 +302,12 @@ fun AdminOverviewScreen(
                         }
                     }
                 }
+                if (d.slaRisks.isNotEmpty()) {
+                    item { SectionTitle("🔮 SLA risk forecast (${d.slaRisks.size})") }
+                    items(d.slaRisks.take(10), key = { "r" + it.id }) { t ->
+                        AdminTicketCard(t, ui.now, onClick = { onOpenTicket(t.id) })
+                    }
+                }
                 if (d.breaches.isNotEmpty()) {
                     item { SectionTitle("🚨 SLA breached (${d.breaches.size})") }
                     items(d.breaches.take(10), key = { "b" + it.id }) { t ->

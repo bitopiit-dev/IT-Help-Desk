@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.domain.logic.SlaCalculator
+import com.company.ithelpdesk.domain.logic.SlaRiskPredictor
 import com.company.ithelpdesk.domain.model.SlaState
 import com.company.ithelpdesk.domain.model.Ticket
 import com.company.ithelpdesk.ui.components.LoadingBox
@@ -110,7 +111,7 @@ fun TvDashboardScreen(onBack: () -> Unit, viewModel: TvDashboardViewModel = hilt
                     TvKpi("Open tickets", ui.open, listOf(Color(0xFF2563EB), Color(0xFF06B6D4)), Modifier.weight(1f))
                     TvKpi("Critical", ui.critical, listOf(Color(0xFFEF4444), Color(0xFFF97316)), Modifier.weight(1f))
                     TvKpi("SLA breached", ui.breached, listOf(Color(0xFFDC2626), Color(0xFF9333EA)), Modifier.weight(1f))
-                    TvKpi("At risk", ui.atRisk, listOf(Color(0xFFF59E0B), Color(0xFFFACC15)), Modifier.weight(1f))
+                    TvKpi("Risk forecast", ui.highRisk, listOf(Color(0xFFF59E0B), Color(0xFFFACC15)), Modifier.weight(1f))
                     TvKpi("In progress", ui.inProgress, listOf(Color(0xFF059669), Color(0xFF22C55E)), Modifier.weight(1f))
                     TvKpi("Resolved today", ui.resolvedToday, listOf(Color(0xFF0EA5E9), Color(0xFF6366F1)), Modifier.weight(1f))
                 }
@@ -216,6 +217,7 @@ private fun TvKpi(label: String, value: Int, colors: List<Color>, modifier: Modi
 private fun TvTicketRow(ticket: Ticket) {
     val now = System.currentTimeMillis()
     val sla = SlaCalculator.evaluate(ticket, now)
+    val risk = SlaRiskPredictor.predict(ticket, now)
     val slaColor = when (sla) {
         SlaState.BREACHED -> Color(0xFFFF6B6B)
         SlaState.AT_RISK -> TvGold
@@ -247,6 +249,7 @@ private fun TvTicketRow(ticket: Ticket) {
         Column(horizontalAlignment = Alignment.End) {
             Text(ticket.priority.label, color = TvText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(sla.label, color = slaColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (risk.score >= 40) Text("Risk ${risk.score}%", color = TvGold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

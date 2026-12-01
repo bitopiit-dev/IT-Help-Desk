@@ -51,6 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.domain.logic.QuickReplies
 import com.company.ithelpdesk.domain.logic.SlaCalculator
+import com.company.ithelpdesk.domain.logic.SlaRiskPredictor
 import com.company.ithelpdesk.domain.logic.SmartTriage
 import com.company.ithelpdesk.domain.logic.TicketTimes
 import com.company.ithelpdesk.domain.model.TicketStatus
@@ -66,6 +67,7 @@ import com.company.ithelpdesk.ui.components.LoadingBox
 import com.company.ithelpdesk.ui.components.PriorityChip
 import com.company.ithelpdesk.ui.components.SectionTitle
 import com.company.ithelpdesk.ui.components.SlaBadge
+import com.company.ithelpdesk.ui.components.SlaRiskBadge
 import com.company.ithelpdesk.ui.components.StatusChip
 import com.company.ithelpdesk.ui.components.StatusTimeline
 import com.company.ithelpdesk.ui.components.TicketPhoto
@@ -150,6 +152,7 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
                                 StatusChip(t.status)
                                 PriorityChip(t.priority)
                                 if (t.slaResolveDueAt != null) SlaBadge(sla)
+                                if (t.slaResolveDueAt != null) SlaRiskBadge(SlaRiskPredictor.predict(t, now, openTickets.count { it.assigneeId == t.assigneeId }))
                             }
                             SlaCalculator.remainingMs(t, now)?.takeIf { t.status.isOpen }?.let { left ->
                                 Spacer(Modifier.height(6.dp))
@@ -158,6 +161,27 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (left >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                 )
+                            }
+                        }
+                    }
+                    if (t.status.isOpen && t.slaResolveDueAt != null) {
+                        item {
+                            val risk = SlaRiskPredictor.predict(t, now, openTickets.count { it.assigneeId == t.assigneeId })
+                            AppCard {
+                                Text("SLA risk prediction", style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.height(6.dp))
+                                InfoRow("Risk", "${risk.score}% · ${risk.level.label}")
+                                InfoRow("Why", risk.reason)
+                                InfoRow("Next action", risk.action)
+                                if (risk.escalationLevel >= 2) {
+                                    Spacer(Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = { dialog = "assign" },
+                                        enabled = !busy,
+                                        shape = CircleShape,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) { Text("Escalate / reassign") }
+                                }
                             }
                         }
                     }

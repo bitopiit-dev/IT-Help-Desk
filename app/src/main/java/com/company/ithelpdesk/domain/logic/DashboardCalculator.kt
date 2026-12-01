@@ -61,6 +61,8 @@ data class DashboardData(
     val workload: List<TechnicianRow>,
     val currentlyHandled: List<Ticket>,
     val breaches: List<Ticket>,
+    val slaRisks: List<Ticket>,
+    val highRisk: Int,
     val ticketsInPeriod: List<Ticket>,
 )
 
@@ -94,6 +96,15 @@ object DashboardCalculator {
 
         val breaches = open.filter { SlaCalculator.evaluate(it, now) == SlaState.BREACHED }
             .sortedBy { SlaCalculator.remainingMs(it, now) ?: Long.MAX_VALUE }
+
+        val openByAssignee = open.mapNotNull { it.assigneeId }.groupingBy { it }.eachCount()
+        val slaRisks = open
+            .filter { SlaCalculator.evaluate(it, now) != SlaState.BREACHED }
+            .map { it to SlaRiskPredictor.predict(it, now, openByAssignee[it.assigneeId] ?: 0) }
+            .filter { it.second.score >= 65 }
+            .sortedWith(compareByDescending<Pair<Ticket, SlaRisk>> { it.second.score }
+                .thenBy { SlaCalculator.remainingMs(it.first, now) ?: Long.MAX_VALUE })
+            .map { it.first }
 
         val staff = technicians.filter { it.role.isStaff && it.isActive }
             .filter { filter.technicianId == null || it.uid == filter.technicianId }
@@ -150,6 +161,8 @@ object DashboardCalculator {
             workload = workload,
             currentlyHandled = open.filter { it.assigneeId != null }.sortedBy { it.createdAt },
             breaches = breaches,
+            slaRisks = slaRisks,
+            highRisk = slaRisks.size,
             ticketsInPeriod = created.sortedByDescending { it.createdAt },
         )
     }

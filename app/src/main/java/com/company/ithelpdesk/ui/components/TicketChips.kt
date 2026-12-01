@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.company.ithelpdesk.domain.logic.SlaRisk
+import com.company.ithelpdesk.domain.logic.SlaRiskLevel
 import com.company.ithelpdesk.domain.model.Priority
 import com.company.ithelpdesk.domain.model.SlaState
 import com.company.ithelpdesk.domain.model.TicketStatus
@@ -87,4 +89,16 @@ fun SlaBadge(state: SlaState, modifier: Modifier = Modifier) {
         SlaState.MET -> Triple(c.ok, c.onOk, Icons.Default.CheckCircle)
     }
     Pill("SLA ${state.label.lowercase()}", bg, fg, icon, modifier)
+}
+
+@Composable
+fun SlaRiskBadge(risk: SlaRisk, modifier: Modifier = Modifier) {
+    val c = LocalStatusColors.current
+    val (bg, fg, icon) = when (risk.level) {
+        SlaRiskLevel.LOW -> Triple(c.ok, c.onOk, Icons.Default.Schedule)
+        SlaRiskLevel.WATCH -> Triple(c.info, c.onInfo, Icons.Default.Warning)
+        SlaRiskLevel.HIGH -> Triple(c.warn, c.onWarn, Icons.Default.Warning)
+        SlaRiskLevel.CRITICAL, SlaRiskLevel.BREACHED -> Triple(c.bad, c.onBad, Icons.Default.Error)
+    }
+    Pill("Risk ${risk.score}%", bg, fg, icon, modifier)
 }

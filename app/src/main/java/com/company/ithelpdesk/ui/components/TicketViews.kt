@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.company.ithelpdesk.domain.logic.NotificationRules
 import com.company.ithelpdesk.domain.logic.SlaCalculator
+import com.company.ithelpdesk.domain.logic.SlaRiskPredictor
 import com.company.ithelpdesk.domain.model.Comment
 import com.company.ithelpdesk.domain.model.Role
 import com.company.ithelpdesk.domain.model.StatusChange
@@ -102,6 +103,7 @@ fun UserTicketCard(ticket: Ticket, now: Long, onClick: () -> Unit, modifier: Mod
 @Composable
 fun AdminTicketCard(ticket: Ticket, now: Long, onClick: () -> Unit, modifier: Modifier = Modifier, onCall: (() -> Unit)? = null) {
     val sla = SlaCalculator.evaluate(ticket, now)
+    val risk = SlaRiskPredictor.predict(ticket, now)
     AppCard(modifier, onClick = onClick, padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(ticket.displayNumber, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -148,6 +150,7 @@ fun AdminTicketCard(ticket: Ticket, now: Long, onClick: () -> Unit, modifier: Mo
             StatusChip(ticket.status)
             PriorityChip(ticket.priority)
             if (ticket.status.isOpen && ticket.slaResolveDueAt != null) SlaBadge(sla)
+            if (ticket.status.isOpen && ticket.slaResolveDueAt != null && risk.score >= 40) SlaRiskBadge(risk)
             Text(
                 ticket.assigneeName?.let { "→ ${it.substringBefore(' ')}" } ?: "Unassigned",
                 style = MaterialTheme.typography.labelMedium,

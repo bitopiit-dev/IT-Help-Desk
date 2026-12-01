@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.data.SessionManager
 import com.company.ithelpdesk.domain.logic.AssetCsv
 import com.company.ithelpdesk.domain.logic.SlaCalculator
+import com.company.ithelpdesk.domain.logic.SlaRiskPredictor
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.domain.model.Department
@@ -157,7 +158,7 @@ class PeopleViewModel @Inject constructor(
 
 enum class QueueTab(val label: String) { UNASSIGNED("Unassigned"), MINE("Mine"), ALL("All open"), CLOSED("Closed") }
 
-enum class QueueSort(val label: String) { PRIORITY("Priority"), SLA("SLA due"), OLDEST("Oldest"), NEWEST("Newest") }
+enum class QueueSort(val label: String) { PRIORITY("Priority"), RISK("Risk"), SLA("SLA due"), OLDEST("Oldest"), NEWEST("Newest") }
 
 data class QueueFilters(
     val priority: Priority? = null,
@@ -237,8 +238,13 @@ class QueueViewModel @Inject constructor(
                         q.isEmpty() || it.title.contains(q, true) || it.displayNumber.contains(q, true) ||
                             it.requesterName.contains(q, true) || it.department.contains(q, true)
                     }
+                val openByAssignee = l.open.mapNotNull { it.assigneeId }.groupingBy { it }.eachCount()
                 val sorted = when (c.sort) {
                     QueueSort.PRIORITY -> filtered.sortedWith(compareByDescending<Ticket> { it.priority.rank }.thenBy { it.createdAt })
+                    QueueSort.RISK -> filtered.sortedWith(
+                        compareByDescending<Ticket> { SlaRiskPredictor.predict(it, now, openByAssignee[it.assigneeId] ?: 0).score }
+                            .thenBy { SlaCalculator.remainingMs(it, now) ?: Long.MAX_VALUE },
+                    )
                     QueueSort.SLA -> filtered.sortedBy { SlaCalculator.remainingMs(it, now) ?: Long.MAX_VALUE }
                     QueueSort.OLDEST -> filtered.sortedBy { it.createdAt }
                     QueueSort.NEWEST -> filtered.sortedByDescending { it.createdAt }
@@ -350,6 +356,7 @@ data class TvDashboardUi(
     val critical: Int = 0,
     val breached: Int = 0,
     val atRisk: Int = 0,
+    val highRisk: Int = 0,
     val inProgress: Int = 0,
     val newToday: Int = 0,
     val resolvedToday: Int = 0,
@@ -367,8 +374,11 @@ class TvDashboardViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         val dayStart = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka"))
             .atStartOfDay(java.time.ZoneId.of("Asia/Dhaka")).toInstant().toEpochMilli()
+        val openByAssignee = open.mapNotNull { it.assigneeId }.groupingBy { it }.eachCount()
+        fun riskScore(t: Ticket) = SlaRiskPredictor.predict(t, now, openByAssignee[t.assigneeId] ?: 0).score
         val focus = open.sortedWith(
             compareByDescending<Ticket> { SlaCalculator.evaluate(it, now) == SlaState.BREACHED }
+                .thenByDescending { riskScore(it) }
                 .thenByDescending { it.priority.rank }
                 .thenBy { SlaCalculator.remainingMs(it, now) ?: Long.MAX_VALUE },
         ).take(8)
@@ -378,6 +388,7 @@ class TvDashboardViewModel @Inject constructor(
             critical = open.count { it.priority == Priority.CRITICAL },
             breached = open.count { SlaCalculator.evaluate(it, now) == SlaState.BREACHED },
             atRisk = open.count { SlaCalculator.evaluate(it, now) == SlaState.AT_RISK },
+            highRisk = open.count { SlaCalculator.evaluate(it, now) != SlaState.BREACHED && riskScore(it) >= 65 },
             inProgress = open.count { it.status == TicketStatus.IN_PROGRESS },
             newToday = open.count { it.createdAt >= dayStart },
             resolvedToday = closed.count { (it.resolvedAt ?: 0L) >= dayStart },
