@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.9
 
 - Users can upload a profile photo from the home-screen avatar, and tapping the photo opens a clear full-photo view.
 
