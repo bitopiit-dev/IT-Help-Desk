@@ -3,8 +3,13 @@
 
 package com.company.ithelpdesk.ui.user
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCodeScanner
@@ -75,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.company.ithelpdesk.domain.logic.SelfHelp
 import com.company.ithelpdesk.domain.logic.SmartTriage
+import com.company.ithelpdesk.domain.logic.TicketIntelligence
 import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.domain.model.ContactMethod
 import com.company.ithelpdesk.domain.model.Priority
@@ -121,6 +128,7 @@ private val priorityHint = mapOf(
 fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: CreateTicketViewModel = hiltViewModel()) {
     val form by viewModel.form.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val myTickets by viewModel.myTickets.collectAsStateWithLifecycle()
     val event by viewModel.event.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -135,6 +143,23 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = pendingCameraUri
         if (ok && uri != null) viewModel.addPhotos(listOf(uri))
+    }
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (spoken.isNotBlank()) {
+                viewModel.update {
+                    copy(
+                        title = title.ifBlank { spoken.take(120) },
+                        description = (if (description.isBlank()) spoken else "$description\n$spoken").take(4000),
+                    )
+                }
+            }
+        }
     }
 
     LaunchedEffect(event) {
@@ -285,6 +310,26 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "bn-BD")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Problem ta bolun")
+                    }
+                    try {
+                        speech.launch(intent)
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "Voice input is not available on this phone", Toast.LENGTH_LONG).show()
+                    }
+                },
+                shape = CircleShape,
+            ) {
+                Icon(Icons.Outlined.Mic, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Voice e bolun")
+            }
 
             val triage = remember(form.category?.name, form.subCategory, form.title, form.description, form.asset?.type, categories) {
                 SmartTriage.analyze(
@@ -318,6 +363,36 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
                 else SelfHelp.suggest(form.category?.name, form.subCategory, form.title + " " + form.description)
             }
             QuickFixCard(quickFixes, onFixed = onBack)
+
+            val duplicates = remember(form.title, form.description, form.category?.name, form.subCategory, form.asset, form.assetTag, myTickets) {
+                TicketIntelligence.duplicates(
+                    title = form.title,
+                    description = form.description,
+                    category = form.category?.name,
+                    subCategory = form.subCategory,
+                    assetId = form.asset?.id.orEmpty(),
+                    assetTag = form.asset?.tag ?: form.assetTag,
+                    department = form.asset?.department.orEmpty(),
+                    location = form.asset?.location.orEmpty(),
+                    tickets = myTickets,
+                )
+            }
+            DuplicateWarningCard(duplicates)
+
+            val solutions = remember(form.title, form.description, form.category?.name, form.subCategory, form.asset, form.assetTag, myTickets) {
+                TicketIntelligence.solutions(
+                    title = form.title,
+                    description = form.description,
+                    category = form.category?.name,
+                    subCategory = form.subCategory,
+                    assetId = form.asset?.id.orEmpty(),
+                    assetTag = form.asset?.tag ?: form.assetTag,
+                    department = form.asset?.department.orEmpty(),
+                    location = form.asset?.location.orEmpty(),
+                    tickets = myTickets,
+                )
+            }
+            SolutionMemoryCard(solutions)
 
             Text("3 · How urgent?", style = MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

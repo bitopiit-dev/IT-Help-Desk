@@ -200,6 +200,37 @@ fun AdminOverviewScreen(
                 }
                 item {
                     AppCard {
+                        Text("IT health command center", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatTile("Health", "${d.healthScore}%", "💚", tints[1], Modifier.weight(1f))
+                            StatTile("Status", d.healthLabel, "📍", tints[2], Modifier.weight(1f))
+                            StatTile("Escalations", d.escalationAlerts.size.toString(), "🚨", tints[5], Modifier.weight(1f), onClick = onOpenQueue)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        if (d.departmentHotspots.isNotEmpty()) {
+                            Text("Department hotspots", style = MaterialTheme.typography.titleSmall)
+                            BarList(d.departmentHotspots.map { it.label to it.count.toFloat() }, { it.toInt().toString() }, color = tints[2])
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (d.categoryHotspots.isNotEmpty()) {
+                            Text("Category hotspots", style = MaterialTheme.typography.titleSmall)
+                            BarList(d.categoryHotspots.map { it.label to it.count.toFloat() }, { it.toInt().toString() }, color = tints[1])
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (d.assetHotspots.isNotEmpty()) {
+                            Text("Asset hotspots", style = MaterialTheme.typography.titleSmall)
+                            BarList(d.assetHotspots.map { it.label to it.count.toFloat() }, { it.toInt().toString() }, color = tints[4])
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (d.locationHotspots.isNotEmpty()) {
+                            Text("Location hotspots", style = MaterialTheme.typography.titleSmall)
+                            BarList(d.locationHotspots.map { it.label to it.count.toFloat() }, { it.toInt().toString() }, color = tints[0])
+                        }
+                    }
+                }
+                item {
+                    AppCard {
                         val totalTickets = d.byStatus.values.sum()
                         val resolvedAndClosed = (d.byStatus[TicketStatus.RESOLVED] ?: 0) + (d.byStatus[TicketStatus.CLOSED] ?: 0)
                         val resolutionRate = if (totalTickets > 0) (resolvedAndClosed * 100f / totalTickets) else 100f
@@ -300,6 +331,12 @@ fun AdminOverviewScreen(
                                 }
                             }
                         }
+                    }
+                }
+                if (d.escalationAlerts.isNotEmpty()) {
+                    item { SectionTitle("🚨 Escalation alerts (${d.escalationAlerts.size})") }
+                    items(d.escalationAlerts.take(10), key = { "e" + it.id }) { t ->
+                        AdminTicketCard(t, ui.now, onClick = { onOpenTicket(t.id) })
                     }
                 }
                 if (d.slaRisks.isNotEmpty()) {

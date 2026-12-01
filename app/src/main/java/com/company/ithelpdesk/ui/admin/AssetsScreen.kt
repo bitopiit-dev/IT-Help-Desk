@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.domain.logic.AssetCsv
+import com.company.ithelpdesk.domain.logic.TicketIntelligence
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AssetHistory
 import com.company.ithelpdesk.domain.model.AssetStatus
@@ -224,6 +225,7 @@ private fun AssetDetailDialog(
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val now = System.currentTimeMillis()
     val repeat = AssetHistory.isRepeatFault(history, now)
+    val health = TicketIntelligence.assetHealth(asset, history, now)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -246,6 +248,9 @@ private fun AssetDetailDialog(
                 if (asset.serialNumber.isNotBlank()) Text("Serial: ${asset.serialNumber}", style = MaterialTheme.typography.bodySmall)
                 if (asset.warrantyUntil != null) Text("Warranty until: ${formatDate(asset.warrantyUntil)}", style = MaterialTheme.typography.bodySmall)
                 if (asset.notes.isNotBlank()) Text(asset.notes, style = MaterialTheme.typography.bodySmall)
+                Text("Asset health: ${health.score}% · ${health.label}", style = MaterialTheme.typography.titleSmall)
+                Text(health.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(health.action, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 Text(
                     if (repeat) "⚠️ Repeat fault: ${AssetHistory.recentCount(history, now)} tickets in 90 days"
                     else "Ticket history (${history.size})",

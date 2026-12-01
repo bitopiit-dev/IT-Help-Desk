@@ -28,6 +28,8 @@ data class DashboardSource(
 
 data class TrendPoint(val label: String, val created: Int, val resolved: Int)
 
+data class HealthHotspot(val label: String, val count: Int)
+
 data class TechnicianRow(
     val uid: String,
     val name: String,
@@ -64,6 +66,13 @@ data class DashboardData(
     val slaRisks: List<Ticket>,
     val highRisk: Int,
     val ticketsInPeriod: List<Ticket>,
+    val healthScore: Int = 100,
+    val healthLabel: String = "Excellent",
+    val escalationAlerts: List<Ticket> = emptyList(),
+    val departmentHotspots: List<HealthHotspot> = emptyList(),
+    val categoryHotspots: List<HealthHotspot> = emptyList(),
+    val assetHotspots: List<HealthHotspot> = emptyList(),
+    val locationHotspots: List<HealthHotspot> = emptyList(),
 )
 
 object DashboardCalculator {
@@ -98,13 +107,37 @@ object DashboardCalculator {
             .sortedBy { SlaCalculator.remainingMs(it, now) ?: Long.MAX_VALUE }
 
         val openByAssignee = open.mapNotNull { it.assigneeId }.groupingBy { it }.eachCount()
-        val slaRisks = open
-            .filter { SlaCalculator.evaluate(it, now) != SlaState.BREACHED }
-            .map { it to SlaRiskPredictor.predict(it, now, openByAssignee[it.assigneeId] ?: 0) }
+        val riskPairs = open.map { it to SlaRiskPredictor.predict(it, now, openByAssignee[it.assigneeId] ?: 0) }
+        val slaRisks = riskPairs
+            .filter { SlaCalculator.evaluate(it.first, now) != SlaState.BREACHED }
             .filter { it.second.score >= 65 }
             .sortedWith(compareByDescending<Pair<Ticket, SlaRisk>> { it.second.score }
                 .thenBy { SlaCalculator.remainingMs(it.first, now) ?: Long.MAX_VALUE })
             .map { it.first }
+        val escalationAlerts = (breaches.map { it to 100 } + riskPairs.filter { it.second.score >= 85 }.map { it.first to it.second.score })
+            .distinctBy { it.first.id }
+            .sortedByDescending { it.second }
+            .map { it.first }
+        val repeatAssetGroups = open
+            .mapNotNull { ticket -> ticket.assetId.ifBlank { ticket.assetTag }.takeIf { it.isNotBlank() } }
+            .groupingBy { it }
+            .eachCount()
+            .count { it.value >= 3 }
+        val healthScore = (100 - breaches.size * 8 - slaRisks.size * 3 - open.count { it.assigneeId == null } * 2 -
+            open.count { it.priority == Priority.CRITICAL } * 3 - repeatAssetGroups * 5).coerceIn(0, 100)
+        val healthLabel = when {
+            healthScore >= 85 -> "Excellent"
+            healthScore >= 70 -> "Good"
+            healthScore >= 50 -> "Watch"
+            else -> "Critical"
+        }
+        fun hotspots(selector: (Ticket) -> String): List<HealthHotspot> = open
+            .map { selector(it).ifBlank { "Unknown" } }
+            .groupingBy { it }
+            .eachCount()
+            .map { HealthHotspot(it.key, it.value) }
+            .sortedWith(compareByDescending<HealthHotspot> { it.count }.thenBy { it.label })
+            .take(5)
 
         val staff = technicians.filter { it.role.isStaff && it.isActive }
             .filter { filter.technicianId == null || it.uid == filter.technicianId }
@@ -164,6 +197,15 @@ object DashboardCalculator {
             slaRisks = slaRisks,
             highRisk = slaRisks.size,
             ticketsInPeriod = created.sortedByDescending { it.createdAt },
+            healthScore = healthScore,
+            healthLabel = healthLabel,
+            escalationAlerts = escalationAlerts,
+            departmentHotspots = hotspots { it.department },
+            categoryHotspots = hotspots { it.category },
+            assetHotspots = open.mapNotNull { ticket -> ticket.assetName.ifBlank { ticket.assetTag }.takeIf { it.isNotBlank() } }
+                .groupingBy { it }.eachCount().map { HealthHotspot(it.key, it.value) }
+                .sortedWith(compareByDescending<HealthHotspot> { it.count }.thenBy { it.label }).take(5),
+            locationHotspots = hotspots { it.location },
         )
     }
 

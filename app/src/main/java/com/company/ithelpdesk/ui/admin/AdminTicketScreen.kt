@@ -53,6 +53,7 @@ import com.company.ithelpdesk.domain.logic.QuickReplies
 import com.company.ithelpdesk.domain.logic.SlaCalculator
 import com.company.ithelpdesk.domain.logic.SlaRiskPredictor
 import com.company.ithelpdesk.domain.logic.SmartTriage
+import com.company.ithelpdesk.domain.logic.TicketIntelligence
 import com.company.ithelpdesk.domain.logic.TicketTimes
 import com.company.ithelpdesk.domain.model.TicketStatus
 import com.company.ithelpdesk.ui.components.AppCard
@@ -91,6 +92,7 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
     val history by viewModel.history.collectAsStateWithLifecycle()
     val admins by viewModel.admins.collectAsStateWithLifecycle()
     val openTickets by viewModel.openTickets.collectAsStateWithLifecycle()
+    val recentClosed by viewModel.recentClosed.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -181,6 +183,32 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
                                         shape = CircleShape,
                                         modifier = Modifier.fillMaxWidth(),
                                     ) { Text("Escalate / reassign") }
+                                }
+                            }
+                        }
+                    }
+                    val duplicates = TicketIntelligence.duplicatesForTicket(t, openTickets)
+                    if (duplicates.isNotEmpty()) {
+                        item {
+                            AppCard {
+                                Text("Possible duplicates", style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.height(6.dp))
+                                duplicates.forEach { item ->
+                                    InfoRow(item.ticket.displayNumber, "${item.ticket.title} · ${item.score}% · ${item.reason}")
+                                }
+                            }
+                        }
+                    }
+                    val solutions = TicketIntelligence.solutionsForTicket(t, recentClosed)
+                    if (solutions.isNotEmpty()) {
+                        item {
+                            AppCard {
+                                Text("Solution memory", style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.height(6.dp))
+                                solutions.forEach { item ->
+                                    InfoRow(item.ticket.displayNumber, "${item.score}% match")
+                                    Text(item.solution, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(Modifier.height(6.dp))
                                 }
                             }
                         }

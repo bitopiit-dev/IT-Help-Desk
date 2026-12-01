@@ -155,6 +155,10 @@ class CreateTicketViewModel @Inject constructor(
         .catch { emit(Category.DEFAULTS) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Category.DEFAULTS)
 
+    val myTickets: StateFlow<List<Ticket>> = repo.observeMyTickets(session.requireProfile().uid)
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val sla: StateFlow<SlaSettings> = settings.observeSla()
         .catch { emit(SlaSettings.DEFAULT) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SlaSettings.DEFAULT)

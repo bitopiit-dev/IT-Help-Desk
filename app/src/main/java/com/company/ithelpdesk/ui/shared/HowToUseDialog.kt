@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 
 private val BANGLA_SECTIONS: List<Pair<String, String>> = listOf(
     "১. সাইন আপ" to "নিজের ইমেইল দিয়ে সাইন আপ করুন। নাম, বিভাগ ও প্রয়োজনীয় তথ্য ঠিকভাবে দিন। IT অ্যাডমিন অনুমোদন দিলে অ্যাপ ব্যবহার করতে পারবেন। পাসওয়ার্ড কারও সঙ্গে শেয়ার করবেন না।",
-    "২. নতুন টিকিট" to "সমস্যার ধরন বেছে নিন, তারপর পরিষ্কার করে লিখুন: বিভাগ, লোকেশন/ফ্লোর/লাইন, Asset Tag থাকলে সেটি, সমস্যা কখন থেকে হচ্ছে এবং error message থাকলে সেটি। সম্ভব হলে ছবি যোগ করুন।",
+    "২. নতুন টিকিট" to "সমস্যার ধরন বেছে নিন, তারপর পরিষ্কার করে লিখুন অথবা Voice e bolun বাটনে বাংলায় বলুন: বিভাগ, লোকেশন/ফ্লোর/লাইন, Asset Tag থাকলে সেটি, সমস্যা কখন থেকে হচ্ছে এবং error message থাকলে সেটি। সম্ভব হলে ছবি যোগ করুন।",
     "৩. টিকিটের অবস্থা" to "টিকিট নম্বর মনে রাখুন। অ্যাপেই টিকিটের অবস্থা দেখতে পারবেন। IT বিভাগ তথ্য চাইলে একই টিকিটে উত্তর দিন; একই সমস্যার জন্য বারবার নতুন টিকিট করবেন না।",
     "৪. সমাধান হলে" to "কাজ শেষ হলে নিজে চেক করুন। ঠিক হলে confirm করুন। ঠিক না হলে ৭ দিনের মধ্যে reopen করে কী সমস্যা রয়ে গেছে লিখুন।",
     "৫. জরুরি সমস্যা" to "প্রোডাকশন বন্ধ, সার্ভার বা নেটওয়ার্ক সম্পূর্ণ বন্ধ হলে urgent টিকিট করার পাশাপাশি IT বিভাগকে সরাসরি জানান।",
@@ -33,7 +33,7 @@ private val BANGLA_SECTIONS: List<Pair<String, String>> = listOf(
 
 private val ENGLISH_SECTIONS: List<Pair<String, String>> = listOf(
     "1. Sign up" to "Sign up with your email. Enter your name, department and required details correctly. You can use the app after an IT admin approves your account. Do not share your password with anyone.",
-    "2. Raise a ticket" to "Choose the problem category, then describe it clearly: department, location/floor/line, asset tag if available, when the problem started, and any error message. Add a photo if possible.",
+    "2. Raise a ticket" to "Choose the problem category, then describe it clearly or tap Voice e bolun and speak in Bangla: department, location/floor/line, asset tag if available, when the problem started, and any error message. Add a photo if possible.",
     "3. Track your ticket" to "Remember your ticket number. You can follow the status in the app. If IT asks for more information, reply in the same ticket; do not create repeated tickets for the same problem.",
     "4. When it is fixed" to "Check the fix yourself. Confirm it if the problem is solved. If not, reopen within 7 days and explain what is still wrong.",
     "5. Urgent problems" to "If production stops, or the server or network is fully down, raise an urgent ticket and also inform IT directly.",

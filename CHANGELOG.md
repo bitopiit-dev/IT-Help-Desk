@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0
+
+- Added Bangla voice ticket input, duplicate ticket warnings, solution memory from past fixes, smart escalation alerts, an IT health command center and asset health scores.
+
 ## 2.4.0
 
 - Added SLA risk prediction: admins now see a breach-risk score, forecast list, Risk queue sort, TV risk forecast and escalation guidance before tickets breach.
