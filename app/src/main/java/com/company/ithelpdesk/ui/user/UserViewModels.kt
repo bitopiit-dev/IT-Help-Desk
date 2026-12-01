@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.company.ithelpdesk.BuildConfig
 import com.company.ithelpdesk.data.SessionManager
 import com.company.ithelpdesk.data.SessionState
+import com.company.ithelpdesk.domain.logic.SmartTriage
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AssetTags
 import com.company.ithelpdesk.domain.model.Category
@@ -224,6 +225,14 @@ class CreateTicketViewModel @Inject constructor(
                     repo.saveImage(id, uri, me)
                 }
                 _form.update { it.copy(progress = "Sending to IT…") }
+                val triage = SmartTriage.analyze(
+                    title = f.title,
+                    description = f.description,
+                    selectedCategory = f.category?.name,
+                    subCategory = f.subCategory,
+                    assetType = f.asset?.type.orEmpty(),
+                    categoryNames = categories.value.map { it.name },
+                )
                 val ticket = Ticket(
                     id = id,
                     title = f.title.trim(),
@@ -249,6 +258,13 @@ class CreateTicketViewModel @Inject constructor(
                     assetName = f.asset?.displayName ?: "",
                     assetType = f.asset?.type ?: "",
                     contactMethod = f.contactMethod,
+                    triageCategory = triage?.categoryName.orEmpty(),
+                    triageSubCategory = triage?.subCategory.orEmpty(),
+                    triagePriority = triage?.priority,
+                    triageConfidence = triage?.confidence ?: 0,
+                    triageReason = triage?.reason.orEmpty(),
+                    triageTags = triage?.tags.orEmpty(),
+                    triageTeam = triage?.team.orEmpty(),
                 )
                 val result = repo.createTicket(ticket, sla.value)
                 _form.update { it.copy(submitting = false, progress = null) }

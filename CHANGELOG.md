@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0
+
+- Smart triage: new tickets now suggest category, sub-category, priority, team and confidence from Bangla/English wording; admins see the suggestion and can smart-assign to the least-loaded suitable admin.
+
 ## 2.2.0
 
 - Profile photo upload now has a crop step: drag to position and pinch or slide to zoom before saving.

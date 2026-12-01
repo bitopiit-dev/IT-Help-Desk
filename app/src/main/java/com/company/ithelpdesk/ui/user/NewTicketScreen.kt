@@ -74,6 +74,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.company.ithelpdesk.domain.logic.SelfHelp
+import com.company.ithelpdesk.domain.logic.SmartTriage
 import com.company.ithelpdesk.domain.model.Category
 import com.company.ithelpdesk.domain.model.ContactMethod
 import com.company.ithelpdesk.domain.model.Priority
@@ -283,6 +284,33 @@ fun NewTicketScreen(onBack: () -> Unit, onCreated: (String) -> Unit, viewModel: 
                 minLines = 4,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
+            )
+
+            val triage = remember(form.category?.name, form.subCategory, form.title, form.description, form.asset?.type, categories) {
+                SmartTriage.analyze(
+                    title = form.title,
+                    description = form.description,
+                    selectedCategory = form.category?.name,
+                    subCategory = form.subCategory,
+                    assetType = form.asset?.type.orEmpty(),
+                    categoryNames = categories.map { it.name },
+                )
+            }
+            SmartTriageCard(
+                suggestion = triage,
+                currentCategoryName = form.category?.name,
+                currentSubCategory = form.subCategory,
+                currentPriority = form.priority,
+                onApply = { s ->
+                    val category = categories.firstOrNull { SmartTriage.matchesCategory(it.name, s) }
+                    viewModel.update {
+                        copy(
+                            category = category ?: this.category,
+                            subCategory = if (category != null && s.subCategory in category.subCategories) s.subCategory else this.subCategory,
+                            priority = s.priority,
+                        )
+                    }
+                },
             )
 
             val quickFixes = remember(form.category?.name, form.subCategory, form.title, form.description, isItemRequest) {

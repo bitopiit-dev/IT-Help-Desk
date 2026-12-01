@@ -130,6 +130,13 @@ service cloud.firestore {
         && request.resource.data.get('assetId', '') is string && request.resource.data.get('assetId', '').size() <= 60
         && request.resource.data.get('assetName', '') is string && request.resource.data.get('assetName', '').size() <= 80
         && request.resource.data.get('assetType', '') is string && request.resource.data.get('assetType', '').size() <= 40
+        && request.resource.data.get('triageCategory', '') is string && request.resource.data.get('triageCategory', '').size() <= 80
+        && request.resource.data.get('triageSubCategory', '') is string && request.resource.data.get('triageSubCategory', '').size() <= 80
+        && (request.resource.data.get('triagePriority', null) == null || request.resource.data.triagePriority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])
+        && request.resource.data.get('triageConfidence', 0) is int && request.resource.data.get('triageConfidence', 0) >= 0 && request.resource.data.get('triageConfidence', 0) <= 100
+        && request.resource.data.get('triageReason', '') is string && request.resource.data.get('triageReason', '').size() <= 200
+        && request.resource.data.get('triageTags', []) is list && request.resource.data.get('triageTags', []).size() <= 8
+        && request.resource.data.get('triageTeam', '') is string && request.resource.data.get('triageTeam', '').size() <= 80
         && request.resource.data.attachments.size() <= 5;
 
       // A ticket saved offline gets its number later, once: from '' to the value its day's counter

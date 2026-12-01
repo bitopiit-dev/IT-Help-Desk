@@ -153,6 +153,13 @@ fun AdminTicketCard(ticket: Ticket, now: Long, onClick: () -> Unit, modifier: Mo
                 style = MaterialTheme.typography.labelMedium,
                 color = if (ticket.assigneeName == null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (ticket.triageConfidence > 0) {
+                Text(
+                    "AI ${ticket.triageConfidence}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }

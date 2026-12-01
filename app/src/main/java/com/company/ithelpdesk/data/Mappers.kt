@@ -30,6 +30,7 @@ import com.google.firebase.firestore.FieldValue
 
 private fun Any?.asMap(): Map<*, *>? = this as? Map<*, *>
 private fun Map<*, *>.str(key: String): String = this[key] as? String ?: ""
+private fun Any?.toStringList(): List<String> = (this as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
 
 fun Attachment.toMap(): Map<String, Any> = mapOf("id" to id, "name" to name, "url" to url)
 
@@ -130,6 +131,13 @@ fun DocumentSnapshot.toTicket(): Ticket? {
         ratingComment = getString("ratingComment") ?: "",
         resolution = resolution,
         reopenCount = getLong("reopenCount")?.toInt() ?: 0,
+        triageCategory = getString("triageCategory") ?: "",
+        triageSubCategory = getString("triageSubCategory") ?: "",
+        triagePriority = getString("triagePriority")?.takeIf { it.isNotBlank() }?.let { Priority.from(it) },
+        triageConfidence = getLong("triageConfidence")?.toInt() ?: 0,
+        triageReason = getString("triageReason") ?: "",
+        triageTags = get("triageTags").toStringList(),
+        triageTeam = getString("triageTeam") ?: "",
     )
 }
 
@@ -170,6 +178,13 @@ fun Ticket.toCreateMap(): Map<String, Any?> = mapOf(
     "onHoldTotalMs" to 0L,
     "reopenCount" to 0,
     "slaState" to SlaState.ON_TRACK.name,
+    "triageCategory" to triageCategory,
+    "triageSubCategory" to triageSubCategory,
+    "triagePriority" to triagePriority?.name,
+    "triageConfidence" to triageConfidence,
+    "triageReason" to triageReason,
+    "triageTags" to triageTags,
+    "triageTeam" to triageTeam,
 )
 
 fun Resolution.toMap(): Map<String, Any> = mapOf(

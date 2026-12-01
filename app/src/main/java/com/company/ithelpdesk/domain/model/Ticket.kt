@@ -123,6 +123,13 @@ data class Ticket(
     val ratingComment: String = "",
     val resolution: Resolution? = null,
     val reopenCount: Int = 0,
+    val triageCategory: String = "",
+    val triageSubCategory: String = "",
+    val triagePriority: Priority? = null,
+    val triageConfidence: Int = 0,
+    val triageReason: String = "",
+    val triageTags: List<String> = emptyList(),
+    val triageTeam: String = "",
 ) {
     /** Ticket numbers come from a Firestore counter and are shown as stored. */
     val displayNumber: String get() = TicketNumber.display(ticketNumber, id)

@@ -51,6 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.domain.logic.QuickReplies
 import com.company.ithelpdesk.domain.logic.SlaCalculator
+import com.company.ithelpdesk.domain.logic.SmartTriage
 import com.company.ithelpdesk.domain.logic.TicketTimes
 import com.company.ithelpdesk.domain.model.TicketStatus
 import com.company.ithelpdesk.ui.components.AppCard
@@ -87,6 +88,7 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val admins by viewModel.admins.collectAsStateWithLifecycle()
+    val openTickets by viewModel.openTickets.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -172,6 +174,18 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
                                 )
                                 Spacer(Modifier.height(8.dp))
                             }
+                            val suggestedAssignee = remember(t, admins, openTickets) {
+                                if (t.status.isOpen && t.assigneeId == null) SmartTriage.suggestedAssignee(t, admins, openTickets) else null
+                            }
+                            if (suggestedAssignee != null) {
+                                OutlinedButton(
+                                    onClick = { viewModel.assign(suggestedAssignee) },
+                                    enabled = !busy,
+                                    shape = CircleShape,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Smart assign to ${suggestedAssignee.name}") }
+                                Spacer(Modifier.height(8.dp))
+                            }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (t.status.isOpen) {
                                     OutlinedButton(onClick = { dialog = "assign" }, enabled = !busy, shape = CircleShape) { Text("Assign…") }
@@ -238,6 +252,18 @@ fun AdminTicketScreen(onBack: () -> Unit, viewModel: TicketDetailViewModel = hil
                             Text(t.description, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(8.dp))
                             InfoRow("Category", listOf(t.category, t.subCategory).filter { it.isNotBlank() }.joinToString(" › "))
+                            if (t.triageConfidence > 0) {
+                                InfoRow(
+                                    "Smart triage",
+                                    listOf(
+                                        listOf(t.triageCategory, t.triageSubCategory).filter { it.isNotBlank() }.joinToString(" › "),
+                                        t.triagePriority?.label.orEmpty(),
+                                        "${t.triageConfidence}%",
+                                    ).filter { it.isNotBlank() }.joinToString(" · "),
+                                )
+                                if (t.triageTeam.isNotBlank()) InfoRow("Suggested team", t.triageTeam)
+                                if (t.triageReason.isNotBlank()) InfoRow("Triage reason", t.triageReason)
+                            }
                             InfoRow("Assignee", t.assigneeName ?: "Unassigned")
                             InfoRow("Asset tag", t.assetTag)
                             if (t.assetName.isNotBlank()) InfoRow("Asset", listOf(t.assetName, t.assetType).filter { it.isNotBlank() }.joinToString(" · "))
