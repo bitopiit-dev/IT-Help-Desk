@@ -47,7 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.company.ithelpdesk.domain.logic.AssetCsv
+import com.company.ithelpdesk.domain.logic.MaintenancePlanner
+import com.company.ithelpdesk.domain.logic.MaintenanceState
 import com.company.ithelpdesk.domain.logic.TicketIntelligence
+import com.company.ithelpdesk.domain.logic.WarrantyState
 import com.company.ithelpdesk.domain.model.Asset
 import com.company.ithelpdesk.domain.model.AssetHistory
 import com.company.ithelpdesk.domain.model.AssetStatus
@@ -114,6 +117,7 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
                         (query.isBlank() || listOf(asset.tag, asset.name, asset.type, asset.department, asset.location)
                             .any { it.contains(query.trim(), ignoreCase = true) })
                 }
+                val maintenanceAlerts = remember(list) { MaintenancePlanner.alerts(list, System.currentTimeMillis()) }
                 LazyColumn(
                     Modifier.padding(padding),
                     contentPadding = PaddingValues(16.dp),
@@ -153,6 +157,31 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
                             }
                         }
                     }
+                    if (maintenanceAlerts.isNotEmpty()) {
+                        item {
+                            val overdue = maintenanceAlerts.count { it.maintenance.state == MaintenanceState.OVERDUE }
+                            val dueSoon = maintenanceAlerts.count { it.maintenance.state == MaintenanceState.DUE_SOON }
+                            val warrantyAlerts = maintenanceAlerts.count {
+                                it.warranty.state == WarrantyState.EXPIRED || it.warranty.state == WarrantyState.EXPIRING
+                            }
+                            AppCard(padding = 12.dp) {
+                                Text("🛠️ Maintenance alerts (${maintenanceAlerts.size})", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Overdue $overdue · Due soon $dueSoon · Warranty $warrantyAlerts",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                maintenanceAlerts.take(5).forEach { alert ->
+                                    Text(
+                                        "${alert.asset.displayName}: ${alert.maintenance.label} · ${alert.warranty.label}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (filtered.isEmpty()) {
                         item {
                             EmptyState(
@@ -178,6 +207,26 @@ fun AssetsScreen(onBack: () -> Unit, onOpenTicket: (String) -> Unit, viewModel: 
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                    val maintenance = MaintenancePlanner.maintenance(asset, System.currentTimeMillis())
+                                    val warranty = MaintenancePlanner.warranty(asset, System.currentTimeMillis())
+                                    if (maintenance.state != MaintenanceState.NOT_SCHEDULED && maintenance.state != MaintenanceState.RETIRED) {
+                                        Text(
+                                            "🛠️ ${maintenance.label}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (maintenance.state == MaintenanceState.OK) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                MaterialTheme.colorScheme.error
+                                            },
+                                        )
+                                    }
+                                    if (warranty.state == WarrantyState.EXPIRED || warranty.state == WarrantyState.EXPIRING) {
+                                        Text(
+                                            "⚠️ ${warranty.label}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
                                 }
                                 IconButton(onClick = { editing = asset }) { Icon(Icons.Outlined.Edit, "Edit ${asset.tag}") }
                             }
@@ -226,6 +275,8 @@ private fun AssetDetailDialog(
     val now = System.currentTimeMillis()
     val repeat = AssetHistory.isRepeatFault(history, now)
     val health = TicketIntelligence.assetHealth(asset, history, now)
+    val maintenance = MaintenancePlanner.maintenance(asset, now)
+    val warranty = MaintenancePlanner.warranty(asset, now)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -251,6 +302,28 @@ private fun AssetDetailDialog(
                 Text("Asset health: ${health.score}% · ${health.label}", style = MaterialTheme.typography.titleSmall)
                 Text(health.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(health.action, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text("Preventive maintenance", style = MaterialTheme.typography.titleSmall)
+                Text(maintenance.label, style = MaterialTheme.typography.bodySmall)
+                if (asset.lastMaintenanceAt != null) {
+                    Text("Last maintenance: ${formatDate(asset.lastMaintenanceAt)}", style = MaterialTheme.typography.bodySmall)
+                }
+                if (asset.maintenanceIntervalDays != null) {
+                    Text("Interval: every ${asset.maintenanceIntervalDays} days", style = MaterialTheme.typography.bodySmall)
+                }
+                if (maintenance.nextDueAt != null) {
+                    Text("Next due: ${formatDate(maintenance.nextDueAt)}", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(maintenance.action, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(warranty.label, style = MaterialTheme.typography.bodySmall)
+                if (asset.status != AssetStatus.RETIRED) {
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.markMaintenanceDone(asset)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Mark maintenance done") }
+                }
                 Text(
                     if (repeat) "⚠️ Repeat fault: ${AssetHistory.recentCount(history, now)} tickets in 90 days"
                     else "Ticket history (${history.size})",
@@ -290,6 +363,10 @@ private fun AssetDialog(initial: Asset, onDismiss: () -> Unit, onSave: (Asset) -
     var warranty by rememberSaveable {
         mutableStateOf(initial.warrantyUntil?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString() } ?: "")
     }
+    var lastMaintenance by rememberSaveable {
+        mutableStateOf(initial.lastMaintenanceAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString() } ?: "")
+    }
+    var maintenanceInterval by rememberSaveable { mutableStateOf(initial.maintenanceIntervalDays?.toString() ?: "") }
     var status by rememberSaveable { mutableStateOf(initial.status) }
     var notes by rememberSaveable { mutableStateOf(initial.notes) }
     val normalizedTag = AssetTags.normalize(tag)
@@ -297,7 +374,14 @@ private fun AssetDialog(initial: Asset, onDismiss: () -> Unit, onSave: (Asset) -
         LocalDate.parse(warranty.trim()).atStartOfDay(zone).toInstant().toEpochMilli()
     }.getOrNull()
     val warrantyValid = warranty.isBlank() || warrantyMs != null
-    val canSave = AssetTags.isValid(normalizedTag) && warrantyValid
+    val lastMaintenanceMs = if (lastMaintenance.isBlank()) null else runCatching {
+        LocalDate.parse(lastMaintenance.trim()).atStartOfDay(zone).toInstant().toEpochMilli()
+    }.getOrNull()
+    val lastMaintenanceValid = lastMaintenance.isBlank() || lastMaintenanceMs != null
+    val maintenanceIntervalDays = if (maintenanceInterval.isBlank()) null else maintenanceInterval.trim().toIntOrNull()
+    val maintenanceIntervalValid = maintenanceInterval.isBlank() ||
+        (maintenanceIntervalDays != null && maintenanceIntervalDays in 1..3650)
+    val canSave = AssetTags.isValid(normalizedTag) && warrantyValid && lastMaintenanceValid && maintenanceIntervalValid
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -334,6 +418,22 @@ private fun AssetDialog(initial: Asset, onDismiss: () -> Unit, onSave: (Asset) -
                     isError = !warrantyValid,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    lastMaintenance,
+                    { lastMaintenance = it.take(10) },
+                    label = { Text("Last maintenance (YYYY-MM-DD)") },
+                    singleLine = true,
+                    isError = !lastMaintenanceValid,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    maintenanceInterval,
+                    { maintenanceInterval = it.filter { ch -> ch.isDigit() }.take(4) },
+                    label = { Text("Maintenance interval days (e.g. 90)") },
+                    singleLine = true,
+                    isError = !maintenanceIntervalValid,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssetStatus.entries.forEach { s ->
                         FilterChip(selected = status == s, onClick = { status = s }, label = { Text(s.label) })
@@ -355,6 +455,8 @@ private fun AssetDialog(initial: Asset, onDismiss: () -> Unit, onSave: (Asset) -
                         assignedUserName = assignedUserName.trim(),
                         serialNumber = serialNumber.trim(),
                         warrantyUntil = warrantyMs,
+                        lastMaintenanceAt = lastMaintenanceMs,
+                        maintenanceIntervalDays = maintenanceIntervalDays,
                         status = status,
                         notes = notes.trim(),
                     ),

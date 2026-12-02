@@ -325,6 +325,11 @@ class AssetViewModel @Inject constructor(
 
     fun save(asset: Asset) = action("Saved asset ${asset.tag}") { assets.save(asset, me) }
 
+    fun markMaintenanceDone(asset: Asset) =
+        action("Maintenance marked done for ${asset.tag}") {
+            assets.save(com.company.ithelpdesk.domain.logic.MaintenancePlanner.markDone(asset, System.currentTimeMillis()), me)
+        }
+
     fun importCsv(text: String) {
         viewModelScope.launch {
             try {

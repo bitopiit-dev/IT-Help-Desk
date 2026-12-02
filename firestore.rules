@@ -264,7 +264,13 @@ service cloud.firestore {
           && request.resource.data.notes is string && request.resource.data.notes.size() <= 500
           && request.resource.data.status in ['ACTIVE', 'IN_REPAIR', 'RETIRED']
           && (request.resource.data.get('warrantyUntil', null) == null
-              || request.resource.data.warrantyUntil is timestamp);
+              || request.resource.data.warrantyUntil is timestamp)
+          && (request.resource.data.get('lastMaintenanceAt', null) == null
+              || request.resource.data.lastMaintenanceAt is timestamp)
+          && (request.resource.data.get('maintenanceIntervalDays', null) == null
+              || (request.resource.data.maintenanceIntervalDays is int
+                  && request.resource.data.maintenanceIntervalDays >= 1
+                  && request.resource.data.maintenanceIntervalDays <= 3650));
       }
 
       allow read: if active();

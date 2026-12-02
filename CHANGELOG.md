@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0
+
+- Added preventive maintenance and warranty alerts: admins can set last maintenance date and interval days per asset, see overdue/due-soon and warranty alerts, and mark maintenance done.
+
 ## 2.5.0
 
 - Added Bangla voice ticket input, duplicate ticket warnings, solution memory from past fixes, smart escalation alerts, an IT health command center and asset health scores.

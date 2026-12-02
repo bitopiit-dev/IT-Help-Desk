@@ -47,12 +47,14 @@ class AssetCsvTest {
             Asset(
                 id = "BGL-PC-00001", tag = "BGL-PC-00001", name = "Accounts PC 01", type = "Desktop",
                 department = "Accounts", location = "SFB 7, Floor 2", notes = "Main \"PC\"",
+                maintenanceIntervalDays = 90,
             ),
         )
         val result = AssetCsv.parse(AssetCsv.toCsv(assets))
         assertEquals(1, result.assets.size)
         assertEquals("SFB 7, Floor 2", result.assets[0].location)
         assertEquals("Main \"PC\"", result.assets[0].notes)
+        assertEquals(90, result.assets[0].maintenanceIntervalDays)
     }
 
     @Test

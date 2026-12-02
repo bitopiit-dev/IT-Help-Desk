@@ -24,6 +24,8 @@ data class Asset(
     val assignedUserName: String = "",
     val serialNumber: String = "",
     val warrantyUntil: Long? = null,
+    val lastMaintenanceAt: Long? = null,
+    val maintenanceIntervalDays: Int? = null,
     val status: AssetStatus = AssetStatus.ACTIVE,
     val notes: String = "",
     val createdAt: Long = 0L,

@@ -52,6 +52,20 @@ object AssetCsv {
                 errors += "Line $line: warrantyUntil must be YYYY-MM-DD"
                 return@forEachIndexed
             }
+            val maintenanceText = cell(row, "lastmaintenanceat")
+            val lastMaintenance = if (maintenanceText.isBlank()) null else runCatching {
+                LocalDate.parse(maintenanceText).atStartOfDay(ZoneId.of("Asia/Dhaka")).toInstant().toEpochMilli()
+            }.getOrNull()
+            if (maintenanceText.isNotBlank() && lastMaintenance == null) {
+                errors += "Line $line: lastMaintenanceAt must be YYYY-MM-DD"
+                return@forEachIndexed
+            }
+            val intervalText = cell(row, "maintenanceintervaldays")
+            val interval = if (intervalText.isBlank()) null else intervalText.toIntOrNull()
+            if (intervalText.isNotBlank() && (interval == null || interval !in 1..3650)) {
+                errors += "Line $line: maintenanceIntervalDays must be 1-3650"
+                return@forEachIndexed
+            }
             val statusText = cell(row, "status").uppercase().replace(' ', '_')
             val status = AssetStatus.entries.firstOrNull { it.name == statusText || it.label.equals(cell(row, "status"), true) }
                 ?: AssetStatus.ACTIVE
@@ -65,6 +79,8 @@ object AssetCsv {
                 assignedUserName = cell(row, "assignedusername").take(80),
                 serialNumber = cell(row, "serialnumber").take(80),
                 warrantyUntil = warranty,
+                lastMaintenanceAt = lastMaintenance,
+                maintenanceIntervalDays = interval,
                 status = status,
                 notes = cell(row, "notes").take(500),
             )
@@ -78,15 +94,19 @@ object AssetCsv {
         fun esc(value: String): String =
             if (value.any { it == ',' || it == '"' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
         return buildString {
-            appendLine("tag,name,type,department,location,assignedUserName,serialNumber,warrantyUntil,status,notes")
+            appendLine("tag,name,type,department,location,assignedUserName,serialNumber,warrantyUntil,lastMaintenanceAt,maintenanceIntervalDays,status,notes")
             assets.sortedBy { it.tag }.forEach { asset ->
                 val warranty = asset.warrantyUntil?.let {
+                    java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString()
+                } ?: ""
+                val lastMaintenance = asset.lastMaintenanceAt?.let {
                     java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString()
                 } ?: ""
                 appendLine(
                     listOf(
                         asset.tag, asset.name, asset.type, asset.department, asset.location,
-                        asset.assignedUserName, asset.serialNumber, warranty, asset.status.name, asset.notes,
+                        asset.assignedUserName, asset.serialNumber, warranty, lastMaintenance,
+                        asset.maintenanceIntervalDays?.toString() ?: "", asset.status.name, asset.notes,
                     ).joinToString(",") { esc(it) },
                 )
             }
