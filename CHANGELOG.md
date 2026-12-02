@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1
+
+- Redesigned the home clock widget with a cleaner time layout and clearer weekday/date spacing.
+
 ## 2.6.0
 
 - Added preventive maintenance and warranty alerts: admins can set last maintenance date and interval days per asset, see overdue/due-soon and warranty alerts, and mark maintenance done.

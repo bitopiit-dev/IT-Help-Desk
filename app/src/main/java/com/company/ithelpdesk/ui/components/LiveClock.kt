@@ -3,17 +3,6 @@
 
 package com.company.ithelpdesk.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -47,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.company.ithelpdesk.ui.theme.LocalBrand
@@ -71,22 +58,8 @@ private fun rememberTicker(): LocalDateTime {
     return now
 }
 
-/** One digit that rolls up when it changes. Fixed width so the clock never jiggles. */
-@Composable
-private fun RollingDigit(ch: Char, style: TextStyle, width: Dp) {
-    AnimatedContent(
-        targetState = ch,
-        transitionSpec = {
-            (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut())
-        },
-        label = "digit",
-        modifier = Modifier.width(width),
-        contentAlignment = Alignment.Center,
-    ) { c -> Text(c.toString(), style = style) }
-}
-
 /**
- * Modern digital clock: rolling HH:MM, small seconds, AM/PM, day name and full date.
+ * Modern digital clock: clean HH:MM, small seconds, AM/PM, day name and full date.
  * [onGradient] = true for use on a coloured hero (glass look); false for a card on the page.
  */
 @Composable
@@ -103,17 +76,14 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
     val fullDate = now.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.US))
     val shape = RoundedCornerShape(26.dp)
 
-    val blink = rememberInfiniteTransition(label = "blink")
-    val colonAlpha by blink.animateFloat(1f, 0.25f, infiniteRepeatable(tween(500), RepeatMode.Reverse), label = "colon")
-
     val surface = if (onGradient) {
         Modifier.background(Color.White.copy(alpha = 0.16f), shape).border(1.dp, Color.White.copy(alpha = 0.28f), shape)
     } else {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
             .border(1.5.dp, Brush.linearGradient(brand.accent), shape)
     }
-    val big = TextStyle(fontFamily = Sora, fontWeight = FontWeight.ExtraBold, fontSize = 42.sp, color = fg)
-    val small = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = fg)
+    val big = TextStyle(fontFamily = Sora, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, color = fg)
+    val small = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = fg)
 
     Row(
         modifier
@@ -124,19 +94,12 @@ fun LiveClock(modifier: Modifier = Modifier, onGradient: Boolean = true) {
             .clearAndSetSemantics { contentDescription = "$day, $fullDate, ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            time.forEach { c ->
-                if (c == ':') {
-                    Text(":", style = big, modifier = Modifier.alpha(colonAlpha).padding(horizontal = 1.dp))
-                } else {
-                    RollingDigit(c, big, 27.dp)
-                }
-            }
-            Column(Modifier.padding(start = 6.dp, bottom = 8.dp)) {
-                Text(ampm, style = small.copy(fontSize = 13.sp, color = sub))
-                Row {
-                    seconds.forEach { RollingDigit(it, small, 11.dp) }
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(time, style = big, maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(ampm, style = small.copy(fontSize = 12.sp, color = sub), maxLines = 1, softWrap = false)
+                Text(":$seconds", style = small, maxLines = 1, softWrap = false)
             }
         }
         Spacer(Modifier.width(10.dp))
